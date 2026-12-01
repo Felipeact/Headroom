@@ -1,6 +1,6 @@
 # 17c - Import bank and card statements (PDF)
 
-Status: draft for review. No code is written yet. Plaid stays the primary bank source (specs 12-17); this path sits beside it and is not a second Plaid item.
+Status: decisions closed 2026-12-01; checks and build next. No code is written yet. Plaid stays the primary bank source (specs 12-17); this path sits beside it and is not a second Plaid item.
 
 ## Problem
 
@@ -10,15 +10,15 @@ When this ships, an owner uploads one or more PDF statements for a chequing acco
 
 ## Scope
 
-In: text-based PDFs from RBC (chequing, RBC Rewards+ Visa; Mastercard once a sample is supplied). Personal accounts (open question 1).
+In: text-based PDFs from RBC (chequing, RBC Rewards+ Visa, Mastercard).
 
-Out: scanned PDFs (no OCR; rejected with a message), other banks, automatic statement retrieval, any bank login, CSV/QFX (a later spec, same pipeline), editing parsed rows after save (the owner deletes the import and re-uploads).
+Out: scanned PDFs (no OCR; rejected with a message), other banks, automatic statement retrieval, any bank login, CSV/QFX (a later spec, same pipeline), editing parsed rows after save (the owner deletes the import and re-uploads). In: personal and business accounts (decision 1); owners and bookkeepers with access (decision 6).
 
 ## Flow
 
 1. Owner opens "Import statements" (web, new page, placement) -> uploads a PDF, max 10 MB, `application/pdf` only, up to 12 files per session.
 2. API `POST /v1/businesses/{business_id}/statement-imports` (multipart) -> `require_member(Role.OWNER)` (AD-031) -> `bank_import.service.parse_statement`.
-3. Parser: `pdftotext`-equivalent text extraction (library chosen in open question 3), then the parser for the detected statement type. Type is detected from fixed header text, never from the file name.
+3. Parser: `pdftotext`-equivalent text extraction (`pdfplumber`, decision 3), then the parser for the detected statement type. Type is detected from fixed header text, never from the file name.
 4. Reconciliation: opening balance + deposits - withdrawals = closing balance (chequing); previous balance + purchases - payments/credits = new balance (card). Any mismatch -> `422`, nothing stored.
 5. Result is a draft import (table `statement_imports`, status `draft`) holding the parsed rows (table `statement_transactions`). `201` with the draft and its rows, masked account, period, totals.
 6. Owner reviews the rows on the page and presses "Save". `POST .../statement-imports/{id}/confirm` -> status `saved`, publishes `statements.imported` (AD-047).
@@ -31,11 +31,11 @@ Out: scanned PDFs (no OCR; rejected with a message), other banks, automatic stat
 | --- | --- |
 | domain | new term: `StatementImport` - one uploaded PDF, one account, one period, reconciled. New term: `StatementTransaction` - one parsed line. Both owned by `bank_import` |
 | cash rules | imported chequing rows count as cash only when the account is included (AD-040 rules apply to a new `bank_import` account record). Card rows are never cash (AGENTS.md "What counts as cash") |
-| transfers | a chequing payment to a card is an internal transfer, not spending (default, open question 4). Card payments received are the matching credit |
+| transfers | a chequing payment to a card is an internal transfer, not spending (decision 4). Card payments received are the matching credit |
 | forecasting | forecasting reads transactions through events only; a `statements.imported` handler (AD-055) feeds the existing transaction read path. No `bank_transactions` writes from `bank_import` |
 | storage | PDFs are not stored; the uploaded bytes live only in memory during parsing. Only parsed rows, masked account (last four), period and totals are stored |
 | API | 4 routes; `contracts/openapi.json` and `schema.d.ts` regenerated (AD-015, AD-016) |
-| dependencies | one PDF text library in `services/core` (open question 3), added with `uv add` |
+| dependencies | `pdfplumber` in `services/core`, added with `uv add pdfplumber` (decision 3) |
 | copy | new `Import.Statements` namespace in `messages/en.json` |
 | migrations | two new tables, `statement_imports` and `statement_transactions`, one migration chained from head `d9c9a5be98fb` |
 
@@ -70,15 +70,18 @@ Both tables are owned by `bank_import` and read by nothing else. Rows are never 
 | 6. Reconcile or refuse | a statement with no reconciling totals is `422` with the detected type and which total failed; no partial import | saving rows that do not add up would put wrong numbers into the forecast |
 | 7. Text-only PDFs | scanned PDFs (no text layer) are `422` with "This PDF has no text. Upload a statement downloaded from online banking." | OCR adds a dependency and error mode for little gain on bank PDFs |
 
-## Open questions (must be answered before checks are written)
+## Decisions (closed 2026-12-01)
 
-1. **Personal accounts.** Headroom's tenancy is `business_id` everywhere, and AGENTS.md describes businesses only. Should a personal user get a personal "business" record (one owner, one included account), or should this module take a separate `person_id` tenancy? The second is a larger change touching spec 11.
-2. **Visa reconciliation.** The statement shows previous balance, purchases, payments and new balance, plus an installment-plan section. The exact identities that must hold are not yet confirmed from the sample; the parser checks only totals it can read directly.
-3. **PDF text library.** Candidates: `pypdf` (pure Python, text may need layout recovery) or `pdfplumber` (keeps positions, which helps the column split on the chequing table). Choose after reading both docs (AGENTS.md "Read the docs first"); a test fixture will decide between them.
-4. **Card payments from chequing.** Default in this plan: the chequing payment is a transfer and the card purchases are spending. Confirm this is what the owner expects.
-5. **Mastercard sample.** Needed before the Mastercard parser's checks can be written. Synthetic only (AGENTS.md).
-6. **Who may upload.** Owners only (like Plaid, spec 12), or bookkeepers too (spec 31)?
+1. **Tenancy: personal and business.** Registration asks whether the account is personal or business. The business record gets `kind` (`personal` | `business`); `business_id` stays the tenancy key everywhere, so spec 11 changes by one column and one question, not a new model.
+2. **Visa reconciliation.** Verified on the sample (all totals read from the statement, none assumed):
+   - (a) previous account balance + sum of transaction rows (payments negative) = total account balance;
+   - (b) total account balance - installments not yet due = new balance.
+   The sample passes both: 14,587.20 - 2,227.00 + 3,324.98 = 15,685.18, and 15,685.18 - 7,029.68 = 8,655.50. Purchase rows include interest lines (`PURCHASE INTEREST`, `INSTALLMENT INTEREST`), so the summary's "Purchases & debits" (3,137.86) plus "Interest" (187.12) equals the row sum. The check counts interest and fee rows as purchases.
+3. **PDF library: `pdfplumber`.** Compared on the sample: `pypdf` extracts text but loses column position, and the Visa summary sits on the same lines as transactions, so it cannot tell them apart. `pdfplumber` returns word coordinates, so amounts are separated by column (transaction column x1 < 420 on the sample). To add with `uv add pdfplumber` in `services/core`; the version is pinned by the lockfile.
+4. **Card payments.** Confirmed: a chequing payment to a card is an internal transfer; card purchases are spending.
+5. **Mastercard.** Also a PDF; it uses the Visa parser's layout family. Its checks are written from a synthetic copy and verified against a real sample before it ships.
+6. **Who can upload.** Owners and bookkeepers with access (spec 31).
 
-## Checks plan (to be written after the open questions close)
+## Checks plan (next step)
 
 Slices: S1 import one chequing statement from a synthetic PDF and reconcile it; S2 Visa; S3 refuse mismatched, scanned and foreign PDFs; S4 confirm, delete, dedupe and expiry; S5 the web page (loading, empty, error, 375 px, keyboard, axe). Every route gets a cross-business `404` test (AGENTS.md "Security"). Synthetic PDFs are generated in `services/core/tests/fixtures/statements/` from text templates; no real statement is committed.
