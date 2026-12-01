@@ -6,6 +6,7 @@ from sqlalchemy import create_engine, pool
 import app.audit
 import app.modules.accounts.models
 import app.modules.alerts.models
+import app.modules.bank_import.models
 import app.modules.bank_sync.models
 import app.modules.forecasting.models
 import app.modules.notifications.models  # noqa: F401  (registers email tables)
