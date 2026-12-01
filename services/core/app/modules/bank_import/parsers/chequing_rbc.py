@@ -11,44 +11,20 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date
-from decimal import ROUND_HALF_EVEN, Decimal
 
+from app.modules.bank_import.parsers.common import (
+    MONEY,
+    ReconciliationError,
+    StatementParseError,
+    month_number,
+    to_cents,
+)
 from app.modules.bank_import.parsers.words import Word, group_lines, line_text
 
 STATEMENT_TYPE = "chequing_rbc"
 # A money token belongs to a column when its right edge is within this many points.
 COLUMN_TOLERANCE = 4.0
-# Money: optional sign or $, digits with thousands commas, exactly two decimals.
-MONEY = re.compile(r"^[+-]?\$?\d{1,3}(?:,\d{3})*\.\d{2}$|^[+-]?\$?\d+\.\d{2}$")
 DATE_LEFT = re.compile(r"^(\d{1,2})\s*([A-Za-z]{3})$")
-MONTHS = {
-    m: i
-    for i, m in enumerate(
-        [
-            "JAN",
-            "FEB",
-            "MAR",
-            "APR",
-            "MAY",
-            "JUN",
-            "JUL",
-            "AUG",
-            "SEP",
-            "OCT",
-            "NOV",
-            "DEC",
-        ],
-        1,
-    )
-}
-
-
-class StatementParseError(ValueError):
-    """The statement could not be read. The message is safe to show the owner."""
-
-
-class ReconciliationError(StatementParseError):
-    """The statement's own totals or balances do not agree with its rows."""
 
 
 @dataclass(frozen=True)
@@ -73,20 +49,6 @@ class ParsedChequing:
     deposits_cents: int
     withdrawals_cents: int
     transactions: list[ChequingTransaction] = field(default_factory=list)
-
-
-def _cents(text: str) -> int:
-    """Parse a money token to integer cents, sign included. Never a float."""
-    cleaned = text.replace("$", "").replace(",", "").replace("=", "").replace("+", "")
-    value = Decimal(cleaned)
-    return int((value * 100).quantize(Decimal(1), rounding=ROUND_HALF_EVEN))
-
-
-def _month_number(name: str) -> int:
-    key = name[:3].upper()
-    if key not in MONTHS:
-        raise StatementParseError("A month in the statement could not be read.")
-    return MONTHS[key]
 
 
 def _squash(text: str) -> str:
@@ -115,12 +77,12 @@ def _summary(pages: list[list[Word]]) -> tuple[date, date, int, int, int, int]:
         raise StatementParseError("The statement period could not be read.")
     period_start = date(
         int(period_match.group(3)),
-        _month_number(period_match.group(1)),
+        month_number(period_match.group(1)),
         int(period_match.group(2)),
     )
     period_end = date(
         int(period_match.group(6)),
-        _month_number(period_match.group(4)),
+        month_number(period_match.group(4)),
         int(period_match.group(5)),
     )
 
@@ -140,10 +102,10 @@ def _summary(pages: list[list[Word]]) -> tuple[date, date, int, int, int, int]:
     signs = [w.text[0] if w.text[0] in "+-=" else "" for w in column]
     if len(column) != 4 or signs[1:] != ["+", "-", "="]:
         raise StatementParseError("The statement summary is missing a required total.")
-    opening = _cents(column[0].text)
-    deposits = _cents(column[1].text)
-    withdrawals = abs(_cents(column[2].text))
-    closing = _cents(column[3].text)
+    opening = to_cents(column[0].text)
+    deposits = to_cents(column[1].text)
+    withdrawals = abs(to_cents(column[2].text))
+    closing = to_cents(column[3].text)
     return period_start, period_end, opening, closing, deposits, withdrawals
 
 
@@ -230,7 +192,7 @@ def parse(pages: list[list[Word]]) -> ParsedChequing:
                 elif word.x0 < 60 and DATE_LEFT.match(word.text.replace(" ", "")):
                     match = DATE_LEFT.match(word.text.replace(" ", ""))
                     assert match is not None
-                    pending_date = (_month_number(match.group(2)), int(match.group(1)))
+                    pending_date = (month_number(match.group(2)), int(match.group(1)))
                 else:
                     desc_words.append(word.text)
             pending_text.extend(desc_words)
@@ -241,7 +203,7 @@ def parse(pages: list[list[Word]]) -> ParsedChequing:
             posted = _year_for(
                 pending_date[0], pending_date[1], period_start, period_end
             )
-            cents = _cents(amount_text)
+            cents = to_cents(amount_text)
             if amount_col == "Withdrawals":
                 cents = -abs(cents)
             else:
@@ -251,7 +213,7 @@ def parse(pages: list[list[Word]]) -> ParsedChequing:
                     posted_on=posted,
                     description=" ".join(pending_text).strip(),
                     amount_cents=cents,
-                    balance_cents=_cents(balance_text) if balance_text else None,
+                    balance_cents=to_cents(balance_text) if balance_text else None,
                 )
             )
             pending_text = []
