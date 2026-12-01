@@ -43,6 +43,9 @@ def _page(
 ) -> list[Word]:
     """Build one page of words. `balances` holds the printed balance for each row flagged show_balance."""
     words: list[Word] = []
+    if first:
+        words.append(_word("Your RBC personal banking", 286, 436, 54.8))
+        words.append(_word("account statement", 440, 542, 54.8))
     if first and summary is not None:
         words.append(_word("From", 286, 300, 110))
         words.append(_word("October1,2026to", 300, 400, 110))

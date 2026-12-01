@@ -65,6 +65,7 @@ def _statement(
     new_balance = total + installments
 
     words: list[Word] = []
+    words.append(_w("RBC Rewards+ Visa", 60, 160, 80))
     # header: period, a secondary card first, then the primary card
     for i, token in enumerate(["STATEMENT", "FROM", *period.split()]):
         words.append(_w(token, 60 + 30 * i, 85 + 30 * i, 121))
