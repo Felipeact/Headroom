@@ -399,3 +399,45 @@ def test_audit_entries_hold_no_descriptions(
         blob = " ".join(str(r.details) for r in rows)
     assert "Invented" not in blob
     assert "1234567" not in blob
+
+
+def test_real_pdfs_upload_review_and_save_end_to_end(
+    published: list[events.Event], owner_a: tuple[Caller, str]
+) -> None:
+    """No stand-in parser: generated chequing and Visa PDFs go through the whole API."""
+    from tests.fixtures.statements import build
+
+    owner, business_id = owner_a
+    chequing = upload(owner, business_id, build.chequing_pdf())
+    assert chequing.status_code == 201
+    draft = chequing.json()
+    assert draft["statement_type"] == "chequing_rbc"
+    assert draft["account_mask"] == build.CHEQUING_MASK
+    assert [t["occurred_on"] for t in draft["transactions"]] == [
+        d.isoformat() for d in build.CHEQUING_DATES
+    ]
+    assert [t["amount_cents"] for t in draft["transactions"]] == [
+        line.cents for line in build.CHEQUING_LINES
+    ]
+
+    visa = upload(owner, business_id, build.visa_pdf())
+    assert visa.status_code == 201
+    card = visa.json()
+    assert card["statement_type"] == "visa_rbc"
+    assert card["totals"]["new_balance_cents"] == build.visa_totals()["new_balance"]
+    assert [t["amount_cents"] for t in card["transactions"]] == [
+        -line.cents for line in build.VISA_LINES
+    ]
+
+    for statement in (draft, card):
+        saved = client.post(
+            f"{base(business_id)}/{statement['id']}/confirm", headers=owner.headers
+        )
+        assert saved.status_code == 200
+        assert saved.json()["status"] == "saved"
+    assert [e.payload["added"] for e in published] == [
+        len(build.CHEQUING_LINES),
+        len(build.VISA_LINES),
+    ]
+    again = upload(owner, business_id, build.chequing_pdf())
+    assert again.status_code == 409

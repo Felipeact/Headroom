@@ -14,10 +14,10 @@ Two checks are exact by construction: the synthetic fixtures must satisfy the sa
 ### S1 - Fixtures and type detection · 4 files · ~20k
 
 **C1** - `tests/fixtures/statements/build.py` generates `chequing_cad.pdf`, `visa_cad.pdf`, `mastercard_cad.pdf` (text-only PDFs, no images) deterministically: running it twice gives byte-identical files.
-Proof: `uv run pytest tests/test_statement_fixtures.py -k "fixtures_deterministic"`
+Proof: `uv run pytest tests/test_statement_fixtures.py -k "deterministic"`
 
-**C2** - Every generated PDF's extracted text contains no string matching a full card number pattern (13-19 digits) and no string from the real sample set (a list of forbidden tokens kept in the test, checked against the real names and numbers only in memory, never written).
-Proof: `uv run pytest tests/test_statement_fixtures.py -k "no_real_tokens"`
+**C2** - Every generated PDF's extracted text contains no run of 13 or more digits, and its descriptions are plainly invented. (Changed from the first draft: a list of the real names and numbers to forbid would itself put them in the repo, so the check uses the fixtures' own vocabulary instead.)
+Proof: `uv run pytest tests/test_statement_fixtures.py -k "no_card_numbers"`
 
 **C3** - `detect_statement_type(text)` returns `chequing_rbc` for the chequing fixture, `visa_rbc` for the Visa fixture, `mastercard_rbc` for the Mastercard fixture once S9 lands, and `None` for a generic text file with no statement headers.
 Proof: `uv run pytest tests/test_statement_detect.py -k "detects_known_types"`

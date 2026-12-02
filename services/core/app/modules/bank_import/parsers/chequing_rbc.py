@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date
+from itertools import pairwise
 
 from app.modules.bank_import.parsers.common import (
     MONEY,
@@ -201,8 +202,8 @@ def parse(pages: list[list[Word]]) -> ParsedChequing:
             balance_text: str | None = None
             desc_words: list[str] = []
             for word in line:
-                if word.x0 < 30:
-                    continue  # margin artefacts
+                if word.x0 < 30 and not DATE_LEFT.match(word.text.replace(" ", "")):
+                    continue  # margin artefacts; dates sit this far left on continuation pages
                 col = _column(word.x1, edges) if MONEY.match(word.text) else None
                 if col == "Balance":
                     balance_text = word.text
@@ -269,6 +270,8 @@ def _reconcile(
         raise ReconciliationError(
             "The opening and closing balances do not match the totals."
         )
+    if any(a.posted_on > b.posted_on for a, b in pairwise(rows)):
+        raise ReconciliationError("The transactions are not in date order.")
     running = opening
     pending = 0
     for index, row in enumerate(rows):
