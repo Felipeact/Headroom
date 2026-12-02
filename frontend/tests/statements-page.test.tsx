@@ -139,7 +139,7 @@ describe('statements list', () => {
     await renderList([CHEQUING, { ...CHEQUING, id: 'b2', statement_type: 'visa_rbc', account_mask: '6666', status: 'saved' }])
     const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1)
     expect(rows).toHaveLength(2)
-    expect(within(rows[0]).getByText('RBC chequing, Ending in 4567')).toBeDefined()
+    expect(within(rows[0]).getByText('RBC chequing, ending in 4567')).toBeDefined()
     expect(within(rows[0]).getByText('Oct 23 to Nov 24')).toBeDefined()
     expect(within(rows[0]).getByText('2 transactions')).toBeDefined()
     expect(within(rows[0]).getByText(COPY.status.draft)).toBeDefined()
@@ -226,7 +226,7 @@ describe('upload form', () => {
 describe('statement review', () => {
   test('shows the totals and every line to the cent', async () => {
     await renderReview(DETAIL)
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('RBC chequing, Ending in 4567')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('RBC chequing, ending in 4567')
     expect(screen.getByText(COPY.review.draftNote)).toBeDefined()
     const totals = screen.getByText(COPY.review.totalsTitle).closest('div') as HTMLElement
     expect(within(totals).getByText('$1,192.57')).toBeDefined()

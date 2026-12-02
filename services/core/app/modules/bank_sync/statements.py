@@ -76,6 +76,14 @@ def _rebuild_statements(
         )
     accounts = repository.lock_accounts(session, business_id=business_id)
     own = {a.plaid_account_id: a for a in accounts if a.connection_id == connection.id}
+    plaid_connections = {
+        c.id
+        for c in repository.connections(session, business_id=business_id)
+        if c.source == "plaid"
+    }
+    plaid_cash = any(
+        a.included and a.connection_id in plaid_connections for a in accounts
+    )
 
     newest: dict[str, bank_import_service.SavedStatement] = {}
     for statement in saved:  # oldest period first, so the last one wins
@@ -102,8 +110,11 @@ def _rebuild_statements(
                 currency=CASH_CURRENCY,
                 balance_cents=balance,
                 available_cents=None,
-                # Chequing counts as cash by default; a card never can (spec 13).
-                included=type_ == "checking",
+                # Chequing counts as cash by default; a card never can (spec 13). Not when the
+                # business already counts a Plaid-connected account: the statement is probably
+                # that same account again, and counting both would double its cash. The owner
+                # can switch it on in Settings > Bank connections.
+                included=type_ == "checking" and not plaid_cash,
                 is_primary=False,
             )
             session.add(account)

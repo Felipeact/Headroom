@@ -12,7 +12,7 @@ const CELL = "px-3 py-3 max-sm:px-0 max-sm:py-0.5"
 // One imported statement in the list on the Statements page (spec 17c).
 export function StatementRow({ statement }: { statement: StatementImport }) {
   const t = useTranslations("Statements")
-  const name = `${t(`types.${statement.statement_type}`)}, ${t("accountEnding", { mask: statement.account_mask })}`
+  const name = t("statementName", { type: t(`types.${statement.statement_type}`), mask: statement.account_mask })
   const period = t("review.period", {
     start: formatDate(statement.period_start),
     end: formatDate(statement.period_end),

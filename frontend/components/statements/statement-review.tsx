@@ -41,7 +41,7 @@ export function StatementReview({ businessId, statement }: { businessId: string;
   const [error, setError] = useState<string | null>(null)
   const [pending, startSave] = useTransition()
   const saved = statement.status === "saved"
-  const name = `${t(`types.${statement.statement_type}`)}, ${t("accountEnding", { mask: statement.account_mask })}`
+  const name = t("statementName", { type: t(`types.${statement.statement_type}`), mask: statement.account_mask })
   const totals = TOTAL_ORDER.filter((key) => key in statement.totals)
 
   function save() {

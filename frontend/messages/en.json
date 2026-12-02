@@ -560,7 +560,7 @@
       "draft": "Not saved yet",
       "saved": "Saved"
     },
-    "accountEnding": "Ending in {mask}",
+    "statementName": "{type}, ending in {mask}",
     "transactionCount": "{count, plural, one {# transaction} other {# transactions}}",
     "open": "Review {statement}",
     "emptyTitle": "No statements yet",

@@ -3,7 +3,7 @@
 Profile: standard
 Plan: `.specs/features/17c-bank-statement-import/plan.md`
 
-13 slices · 58 checks · 7 one-way doors (plan, Landing) · 0 open questions (decisions closed 2026-12-01; Mastercard checks in S9 wait for a sample)
+13 slices · 59 checks · 7 one-way doors (plan, Landing) · 0 open questions (decisions closed 2026-12-01; Mastercard checks in S9 wait for a sample)
 
 Fixtures: every PDF used by a check is generated from text templates in `services/core/tests/fixtures/statements/` with invented names, invented account numbers (`XXXX` masks only) and invented amounts that reproduce the same identities as the real layouts. No real statement is committed, read in a test, or printed in a log. Commands run from `services/core/` (`uv run pytest ...`) or `frontend/` (`npx vitest run ...`, `npx playwright test ...`).
 
@@ -210,6 +210,9 @@ Proof: `uv run pytest tests/test_statement_accounts.py -k "no_lines_still_become
 
 **C58** - The hourly `statement_accounts` job rebuilds statement accounts a failed handler missed, removes accounts whose statements are gone, changes nothing on a second run, and one failing business does not stop the others.
 Proof: `uv run pytest tests/test_statement_accounts_job.py`
+
+**C59** - (Judge F5.) A statement chequing account starts excluded from cash when the business already counts a Plaid-connected account, so a connected account and its own statement do not double the cash; the owner can switch it on in Settings.
+Proof: `uv run pytest tests/test_statement_accounts.py -k "not_cash_when_a_plaid_account"`
 
 ## Doors touched
 

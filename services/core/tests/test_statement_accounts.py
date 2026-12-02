@@ -331,3 +331,38 @@ def test_two_rebuilds_at_once_both_finish_and_leave_one_connection(
     (connection,) = connections(owner, business_id)
     assert len(connection["accounts"]) == 2
     assert len(all_rows(business_id)) == 2
+
+
+def test_a_statement_account_is_not_cash_when_a_plaid_account_already_is(
+    parsed: dict[str, Any],  # noqa: F811
+    owner_a: tuple[Caller, str],  # noqa: F811
+) -> None:
+    """Counting a connected account and its own statement would double the cash, so the
+    statement account starts excluded; the owner can turn it on."""
+    from app.main import app
+    from app.modules.bank_sync.plaid import get_plaid_client
+    from tests.test_bank_connect import FakePlaid, connect
+
+    plaid = FakePlaid()
+    app.dependency_overrides[get_plaid_client] = lambda: plaid
+    try:
+        owner, business_id = owner_a
+        assert connect(owner, business_id).status_code == 201
+        save(owner, business_id)
+    finally:
+        app.dependency_overrides.pop(get_plaid_client, None)
+    statement = next(
+        c for c in connections(owner, business_id) if c["source"] == "statement"
+    )
+    (account,) = statement["accounts"]
+    assert account["type"] == "checking"
+    assert account["included"] is False
+    assert account["primary"] is False
+    # Switching it on is the owner's choice, through the usual account settings route.
+    patched = client.patch(
+        f"/v1/businesses/{business_id}/bank/accounts/{account['id']}",
+        json={"included": True},
+        headers=owner.headers,
+    )
+    assert patched.status_code == 200
+    assert patched.json()["included"] is True
