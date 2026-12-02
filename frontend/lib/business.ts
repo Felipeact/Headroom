@@ -2,6 +2,7 @@ import type { components } from "@/lib/api/schema"
 
 export type Province = components["schemas"]["BusinessCreate"]["province"]
 export type TimeZone = components["schemas"]["BusinessCreate"]["time_zone"]
+export type Kind = components["schemas"]["BusinessCreate"]["kind"]
 export type BusinessField = "name" | "province" | "time_zone"
 
 /** Alphabetical by English name, Quebec included so choosing it can explain why not. */
@@ -23,6 +24,9 @@ export const TIME_ZONES: readonly TimeZone[] = [
   "America/Vancouver",
   "America/Whitehorse",
 ]
+
+/** What the account is for, chosen at registration (spec 17c). A business is the default. */
+export const KINDS: readonly Kind[] = ["business", "personal"]
 
 export const NAME_MAX_LENGTH = 100
 

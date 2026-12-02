@@ -38,6 +38,11 @@ TimeZone = Literal[
 ]
 TIME_ZONES: tuple[str, ...] = get_args(TimeZone)
 
+# What the account is for, chosen at registration (spec 17c): a company, or a person managing
+# their own money. Everything else about the two is the same in v1.
+Kind = Literal["business", "personal"]
+KINDS: tuple[str, ...] = get_args(Kind)
+
 NAME_MAX_LENGTH = 100
 ROLES = ("owner", "bookkeeper")
 
@@ -70,10 +75,14 @@ class Business(Base):
         CheckConstraint(_one_of("time_zone", TIME_ZONES), name="time_zone"),
         CheckConstraint("country = 'CA'", name="country"),
         CheckConstraint("currency = 'CAD'", name="currency"),
+        CheckConstraint(_one_of("kind", KINDS), name="kind"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(Text)
+    kind: Mapped[str] = mapped_column(
+        Text, default="business", server_default=text("'business'")
+    )
     province: Mapped[str] = mapped_column(Text)
     time_zone: Mapped[str] = mapped_column(Text)
     country: Mapped[str] = mapped_column(Text, server_default=text("'CA'"))

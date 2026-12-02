@@ -16,7 +16,8 @@
     "dashboard": "Dashboard",
     "expectedPayments": "Expected payments",
     "alerts": "Alerts",
-    "settings": "Settings"
+    "settings": "Settings",
+    "statements": "Statements"
   },
   "Pages": {
     "comingSoon": "This page is coming soon."
@@ -32,7 +33,13 @@
     "Business": {
       "title": "Tell us about your business",
       "intro": "Your time zone decides when alerts and your weekly email arrive.",
+      "kindLabel": "What is this for?",
+      "kind": {
+        "business": "A business",
+        "personal": "My own money"
+      },
       "nameLabel": "Business name",
+      "nameLabelPersonal": "Name for this account",
       "provinceLabel": "Province or territory",
       "provincePlaceholder": "Choose a province or territory",
       "quebecHint": "Headroom isn't available in Quebec yet.",
@@ -84,7 +91,6 @@
       "controlTitle": "You're in control",
       "controlBody": "Disconnect at any time, and Headroom removes that bank's data.",
       "provider": "Bank connections are provided by Plaid.",
-      "rbcHint": "Banking with RBC and using an authenticator app? Switch your RBC 2-step verification to text messages first, then connect.",
       "connect": "Connect your bank",
       "connecting": "Connecting your bank…",
       "errors": {
@@ -220,7 +226,9 @@
         "disconnectFailed": "We couldn't disconnect {bank}. Try again.",
         "alreadyConnected": "This bank is already connected.",
         "connectFailed": "We couldn't connect your bank. Try again."
-      }
+      },
+      "statementAsOf": "From your saved statements, as of {date}",
+      "manageStatements": "Manage statements"
     },
     "Email": {
       "title": "Email preferences",
@@ -528,5 +536,88 @@
     "ownerTitle": "You already own this business",
     "ownerBody": "This invitation is for a bookkeeper, so there is nothing to accept.",
     "failed": "We couldn't accept the invitation. Try again."
+  },
+  "Statements": {
+    "title": "Statements",
+    "intro": "Upload a PDF statement from RBC online banking. Headroom reads it, checks that the totals add up, and shows you what it found before anything is saved.",
+    "upload": {
+      "label": "Statement PDF",
+      "hint": "RBC chequing or Visa statement, PDF, up to 10 MB.",
+      "submit": "Read statement",
+      "reading": "Reading statement…",
+      "chooseFirst": "Choose a PDF statement first.",
+      "tooLarge": "That file is larger than 10 MB.",
+      "notPdf": "Choose a PDF file.",
+      "failed": "We couldn't read that statement. Try again."
+    },
+    "tableLabel": "Imported statements",
+    "columns": {
+      "statement": "Statement",
+      "period": "Period",
+      "rows": "Transactions",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "types": {
+      "chequing_rbc": "RBC chequing",
+      "visa_rbc": "RBC Visa"
+    },
+    "status": {
+      "draft": "Not saved yet",
+      "saved": "Saved"
+    },
+    "statementName": "{type}, ending in {mask}",
+    "transactionCount": "{count, plural, one {# transaction} other {# transactions}}",
+    "open": "Review {statement}",
+    "emptyTitle": "No statements yet",
+    "emptyBody": "Upload your first statement above. Nothing is saved until you review it.",
+    "loadFailed": "We couldn't load your statements.",
+    "notifications": "Notifications",
+    "review": {
+      "back": "Back to statements",
+      "period": "{start} to {end}",
+      "draftNote": "Check these lines against your statement. Nothing counts toward your forecast until you save.",
+      "savedNote": "This statement is saved.",
+      "totalsTitle": "Totals on the statement",
+      "transactionsTitle": "Transactions",
+      "tableLabel": "Transactions on this statement",
+      "columns": {
+        "date": "Date",
+        "description": "Description",
+        "amount": "Amount"
+      },
+      "posted": "Posted {date}",
+      "save": "Save statement",
+      "saving": "Saving…",
+      "saveFailed": "We couldn't save this statement. Try again.",
+      "duplicate": "This statement overlaps one that is already saved. Delete the earlier one to replace it.",
+      "saved": "Statement saved",
+      "delete": "Delete statement",
+      "noTransactions": "This statement has no transactions."
+    },
+    "totals": {
+      "opening_cents": "Opening balance",
+      "deposits_cents": "Deposits",
+      "withdrawals_cents": "Withdrawals",
+      "closing_cents": "Closing balance",
+      "previous_cents": "Previous balance",
+      "payments_credits_cents": "Payments and credits",
+      "purchases_debits_cents": "Purchases and debits",
+      "cash_advances_cents": "Cash advances",
+      "interest_cents": "Interest",
+      "fees_cents": "Fees",
+      "total_cents": "Total account balance",
+      "installments_cents": "Installments not yet due",
+      "new_balance_cents": "New balance"
+    },
+    "deleteDialog": {
+      "title": "Delete this statement?",
+      "body": "The statement and its transactions are removed from Headroom. Your PDF is not affected.",
+      "cancel": "Cancel",
+      "confirm": "Delete statement",
+      "deleting": "Deleting…",
+      "failed": "We couldn't delete this statement. Try again.",
+      "deleted": "Statement deleted"
+    }
   }
 }

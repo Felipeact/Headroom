@@ -61,12 +61,11 @@ const SAMPLE: Payment[] = [
 const CONNECTIONS: Connection[] = [
   {
     id: 'conn-1',
-    provider: 'plaid',
-
     institution_name: 'Harbor Community Bank',
     created_at: '2026-09-01T10:00:00Z',
     status: 'synced',
     last_synced_at: '2026-10-06T10:02:00Z',
+    source: 'plaid',
     accounts: [
       {
         id: OPERATING,

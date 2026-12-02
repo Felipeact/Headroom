@@ -37,9 +37,14 @@ def owns_a_business(session: Session, user_id: uuid.UUID) -> bool:
 
 
 def insert_business(
-    session: Session, *, name: str, province: str, time_zone: str
+    session: Session,
+    *,
+    name: str,
+    province: str,
+    time_zone: str,
+    kind: str = "business",
 ) -> Business:
-    business = Business(name=name, province=province, time_zone=time_zone)
+    business = Business(name=name, province=province, time_zone=time_zone, kind=kind)
     session.add(business)
     session.flush()
     session.refresh(business)

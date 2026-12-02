@@ -8,6 +8,8 @@ other process. Specs 16, 20, 21, 24 and 29 add their handlers to `SUBSCRIPTIONS`
 from app import events
 from app.modules.alerts import service as alerts_service
 from app.modules.alerts.events import ALERT_CREATED, ALERT_UPDATED
+from app.modules.bank_import.events import STATEMENTS_IMPORTED
+from app.modules.bank_sync import service as bank_sync_service
 from app.modules.bank_sync.events import TRANSACTIONS_SYNCED
 from app.modules.forecasting import service as forecasting_service
 from app.modules.forecasting.events import FORECAST_INPUTS_CHANGED, FORECAST_UPDATED
@@ -27,6 +29,10 @@ SUBSCRIPTIONS: tuple[tuple[str, events.Handler], ...] = (
     (FORECAST_INPUTS_CHANGED, alerts_service.check_cash_gaps),
     (ALERT_CREATED, notifications_service.email_alert),
     (ALERT_UPDATED, notifications_service.email_alert),
+    # Last, so the positions above stay fixed (AD-071). A saved statement import rebuilds the
+    # statement accounts, which publishes transactions.synced and runs the handlers above
+    # (spec 17c).
+    (STATEMENTS_IMPORTED, bank_sync_service.refresh_on_statements_imported),
 )
 
 _registered: set[tuple[str, events.Handler]] = set()

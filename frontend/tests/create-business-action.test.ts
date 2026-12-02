@@ -45,7 +45,7 @@ describe('create business action', () => {
     // Spec 12 AC 24: step 2 now leads to step 3 (spec 11 sent it to the dashboard).
     expect(redirect).toHaveBeenCalledWith('/onboarding/bank')
     expect(api.POST).toHaveBeenCalledWith('/v1/businesses', {
-      body: { name: 'Harbor Street Plumbing', province: 'ON', time_zone: 'America/Toronto' },
+      body: { name: 'Harbor Street Plumbing', province: 'ON', time_zone: 'America/Toronto', kind: 'business' },
       headers: { Authorization: 'Bearer tok_test' },
     })
   })
@@ -89,5 +89,16 @@ describe('create business action', () => {
 
     await expect(createBusiness(INPUT)).resolves.toEqual({ formError: true })
     expect(redirect).not.toHaveBeenCalled()
+  })
+})
+
+test('a personal account is sent as personal', async () => {
+  answers(201)
+
+  await expect(createBusiness({ ...INPUT, kind: 'personal' })).rejects.toThrow('NEXT_REDIRECT')
+
+  expect(api.POST).toHaveBeenCalledWith('/v1/businesses', {
+    body: { name: 'Harbor Street Plumbing', province: 'ON', time_zone: 'America/Toronto', kind: 'personal' },
+    headers: { Authorization: 'Bearer tok_test' },
   })
 })

@@ -91,13 +91,12 @@ const CARD = account('Business Visa', {
 function bank(name: string, overrides: Partial<Connection> = {}): Connection {
   return {
     id: `c-${name}`,
-    provider: 'plaid',
-
     institution_name: name,
     created_at: '2026-10-04T15:00:00Z',
     accounts: [CHECKING],
     status: 'synced',
     last_synced_at: '2026-10-06T06:04:00Z',
+    source: 'plaid',
     ...overrides,
   }
 }
@@ -183,6 +182,23 @@ describe('bank settings page', () => {
       TD,
       'Scotiabank',
     ])
+  })
+
+  test('statement accounts show their as-of date and a link, never Disconnect or Reconnect (spec 17c)', async () => {
+    await renderPage([
+      bank('Imported statements', {
+        source: 'statement',
+        status: 'synced',
+        last_synced_at: '2026-11-24T23:59:59Z',
+      }),
+    ])
+
+    const statements = card('Imported statements')
+    expect(statements.getByText('From your saved statements, as of Nov 24')).toBeTruthy()
+    expect(statements.queryByText(/^Synced/)).toBeNull()
+    expect(statements.queryByRole('button', { name: /Disconnect/ })).toBeNull()
+    expect(statements.queryByRole('button', { name: /Reconnect/ })).toBeNull()
+    expect(statements.getByRole('link', { name: 'Manage statements' }).getAttribute('href')).toBe('/statements')
   })
 
   test('C9 account rows', async () => {

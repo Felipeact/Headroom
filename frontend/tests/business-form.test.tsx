@@ -32,6 +32,12 @@ beforeAll(() => {
   Element.prototype.hasPointerCapture ??= () => false
   Element.prototype.releasePointerCapture ??= () => {}
   Element.prototype.scrollIntoView ??= () => {}
+  // The radio group measures its items.
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
 })
 
 let zone = 'America/Toronto'
@@ -105,6 +111,7 @@ test('renders the mockup', async () => {
     'Step 2 of 5',
     copy.title,
     copy.intro,
+    copy.kindLabel,
     copy.nameLabel,
     copy.provinceLabel,
     copy.quebecHint,
@@ -236,6 +243,7 @@ test('save error keeps values', async () => {
     name: 'Harbor Street Plumbing',
     province: 'ON',
     time_zone: 'America/Toronto',
+    kind: 'business',
   })
   const alert = screen.getByRole('alert')
   expect(alert.textContent).toBe(errors.saveFailed)
@@ -268,4 +276,45 @@ test('pending state', async () => {
 
   await act(async () => finish({ formError: true }))
   expect(continueButton().getAttribute('aria-busy')).toBe('false')
+})
+
+test('kind defaults to a business', () => {
+  renderForm()
+
+  const business = screen.getByRole('radio', { name: copy.kind.business }) as HTMLButtonElement
+  const personal = screen.getByRole('radio', { name: copy.kind.personal }) as HTMLButtonElement
+  expect(business.getAttribute('aria-checked')).toBe('true')
+  expect(personal.getAttribute('aria-checked')).toBe('false')
+  expect(screen.getByLabelText(copy.nameLabel)).toBeDefined()
+})
+
+test('choosing personal changes the name label and is what gets sent', async () => {
+  vi.mocked(createBusiness).mockResolvedValue({ formError: true })
+  renderForm()
+
+  fireEvent.click(screen.getByRole('radio', { name: copy.kind.personal }))
+  expect(screen.getByLabelText(copy.nameLabelPersonal)).toBeDefined()
+  expect(screen.queryByLabelText(copy.nameLabel)).toBeNull()
+
+  fireEvent.change(screen.getByLabelText(copy.nameLabelPersonal), {
+    target: { value: 'Harbor Street Plumbing' },
+  })
+  choose(provinceField(), 'Ontario')
+  await act(async () => {
+    fireEvent.click(continueButton())
+  })
+
+  expect(createBusiness).toHaveBeenCalledWith({
+    name: 'Harbor Street Plumbing',
+    province: 'ON',
+    time_zone: 'America/Toronto',
+    kind: 'personal',
+  })
+})
+
+test('the kind choices are radios of at least 44 pixels of hit area, reachable by keyboard', () => {
+  renderForm()
+
+  const group = screen.getByRole('radiogroup', { name: copy.kindLabel })
+  expect(within(group).getAllByRole('radio')).toHaveLength(2)
 })

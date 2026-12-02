@@ -7,6 +7,7 @@ import { createBusiness } from "@/app/onboarding/business/actions"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import {
   Select,
   SelectContent,
@@ -15,6 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import {
+  KINDS,
   NAME_MAX_LENGTH,
   PROVINCES,
   TIME_ZONES,
@@ -22,6 +24,7 @@ import {
   type BusinessErrorKey,
   type BusinessField,
   type BusinessFieldErrors,
+  type Kind,
   type Province,
   type TimeZone,
 } from "@/lib/business"
@@ -59,6 +62,7 @@ function FieldError({ id, message }: { id: string; message: string }) {
 // Onboarding step 2, from design/mockups/onboarding-2-business.dc.html (spec 11).
 export function BusinessForm() {
   const t = useTranslations("Onboarding")
+  const [kind, setKind] = useState<Kind>("business")
   const [name, setName] = useState("")
   const [province, setProvince] = useState<Province | "">("")
   const [chosenTimeZone, setTimeZone] = useState<TimeZone | "">("")
@@ -98,7 +102,7 @@ export function BusinessForm() {
       return
     }
     startTransition(async () => {
-      const result = await createBusiness({ name: name.trim(), province, time_zone: timeZone })
+      const result = await createBusiness({ name: name.trim(), province, time_zone: timeZone, kind })
       if ("fieldErrors" in result) {
         setErrors(result.fieldErrors)
         focusFirst(result.fieldErrors)
@@ -111,13 +115,34 @@ export function BusinessForm() {
   return (
     <form noValidate onSubmit={submit} className="flex flex-1 flex-col gap-6">
       <div className="flex flex-col gap-5">
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1.5 text-sm font-medium">{t("Business.kindLabel")}</legend>
+          <RadioGroup
+            value={kind}
+            onValueChange={(value) => setKind(value as Kind)}
+            aria-label={t("Business.kindLabel")}
+            className="gap-1"
+          >
+            {KINDS.map((option) => (
+              <div key={option} className="flex min-h-11 items-center gap-3">
+                <RadioGroupItem value={option} id={`kind-${option}`} />
+                <Label htmlFor={`kind-${option}`} className="min-h-11 flex-1 items-center">
+                  {t(`Business.kind.${option}`)}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+        </fieldset>
+
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="business-name">{t("Business.nameLabel")}</Label>
+          <Label htmlFor="business-name">
+            {kind === "personal" ? t("Business.nameLabelPersonal") : t("Business.nameLabel")}
+          </Label>
           <Input
             ref={nameRef}
             id="business-name"
             name="name"
-            autoComplete="organization"
+            autoComplete={kind === "personal" ? "name" : "organization"}
             value={name}
             onChange={(event) => setName(event.target.value)}
             aria-invalid={shown.name ? true : undefined}

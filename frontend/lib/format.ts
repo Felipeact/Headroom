@@ -28,6 +28,20 @@ export function formatMoney(amountCents: number, currency: Currency = 'CAD'): st
   return wholeDollars(amountCents, currency, 'auto')
 }
 
+/**
+ * Money to the cent, signed with the same minus as everywhere else: "$4.58", "−$1,000.00". For
+ * statement lines, which must match the bank's paper to the cent (spec 17c); every other
+ * screen uses the whole-dollar formats.
+ */
+export function formatExactMoney(amountCents: number, currency: Currency = 'CAD'): string {
+  if (!Number.isSafeInteger(amountCents)) {
+    throw new RangeError(`amountCents must be a safe integer, got ${amountCents}`)
+  }
+  return new Intl.NumberFormat(LOCALE, { style: 'currency', currency })
+    .format(amountCents / 100)
+    .replace('-', MINUS_SIGN)
+}
+
 /** Money in or out in whole dollars, signed: "+$8,000", "−$640", "$0". */
 export function formatSignedMoney(amountCents: number, currency: Currency = 'CAD'): string {
   return wholeDollars(amountCents, currency, 'exceptZero')
