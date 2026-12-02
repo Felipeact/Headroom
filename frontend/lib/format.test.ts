@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'vitest'
-import { formatDate, formatMoney, formatSignedMoney } from './format'
+import { formatDate, formatExactMoney, formatMoney, formatSignedMoney } from './format'
 
 const MINUS = '−'
 
@@ -85,4 +85,17 @@ test('C33 no hyphen minus', () => {
   for (const output of outputs) {
     expect(output).not.toContain('-')
   }
+})
+
+describe('formatExactMoney', () => {
+  test('shows cents, with commas and the same minus sign as everywhere else', () => {
+    expect(formatExactMoney(458)).toBe('$4.58')
+    expect(formatExactMoney(-100000)).toBe('−$1,000.00')
+    expect(formatExactMoney(0)).toBe('$0.00')
+    expect(formatExactMoney(-5)).toBe('−$0.05')
+  })
+
+  test('refuses a number of cents that is not a safe integer', () => {
+    expect(() => formatExactMoney(1.5)).toThrow(RangeError)
+  })
 })

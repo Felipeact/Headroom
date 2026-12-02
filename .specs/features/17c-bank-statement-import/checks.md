@@ -145,26 +145,26 @@ Proof: `uv run pytest tests/test_parse_mastercard.py -k "identities"`
 
 ### S10 - Web page · 7 files · ~50k
 
-**C39** - `/imports` (new page, placement) calls `auth.protect()` (AD-026) and lists the business's imports from `GET .../statement-imports` through the typed client (AD-017); a `401` from the API redirects to sign-in.
-Proof: `npx vitest run tests/imports-page.test.ts -t "protects and lists"`
+**C39** - `/statements` (new page under the app shell, with a `Statements` nav link) and `/statements/{importId}` for the review calls `auth.protect()` (AD-026) and lists the business's imports from `GET .../statement-imports` through the typed client (AD-017); a `401` from the API redirects to sign-in.
+Proof: `npx vitest run tests/statements-page.test.tsx -t "lists each statement"`
 
 **C40** - Loading, empty and error states exist: a skeleton while loading, the text `"No statements yet. Upload a PDF to start."` when empty, and `"We couldn't load your statements. Try again."` with a retry on error (all strings from `messages/en.json`).
-Proof: `npx vitest run tests/imports-states.test.ts`
+Proof: `npx vitest run tests/statements-page.test.tsx -t "empty state|error state|loading state"`
 
 **C41** - Upload form: a file input accepting only `application/pdf`, an in-page message for a `413` or `422`, and a disabled "Parse" button until a file is chosen; touch target at least 44 px (AGENTS.md).
-Proof: `npx vitest run tests/imports-upload.test.ts`
+Proof: `npx vitest run tests/statements-page.test.tsx -t "upload form"`
 
 **C42** - The review step shows parsed rows, totals, masked account and period; "Save" calls confirm; "Delete" asks for confirmation before calling delete. No money is formatted outside `lib/format.ts`.
-Proof: `npx playwright test e2e/imports-review.spec.ts -g "review and save"`
+Proof: `npx vitest run tests/statements-page.test.tsx -t "statement review"` (the end-to-end save needs a synthetic statement PDF, open with C1)
 
 **C43** - At 375 px wide there is no horizontal page scroll on the list, upload and review states (Playwright `scrollWidth <= clientWidth`).
-Proof: `npx playwright test e2e/imports-review.spec.ts -g "375 px"`
+Proof: `npx playwright test e2e/statements.spec.ts -g "375 pixels"` (needs Clerk dev keys and the API; not run in the build environment)
 
 **C44** - The whole flow (choose file, parse, review, save, delete) works with the keyboard alone, with visible focus; the Playwright test uses only `Tab`, `Enter` and `Space`.
-Proof: `npx playwright test e2e/imports-review.spec.ts -g "keyboard only"`
+Proof: `npx playwright test e2e/statements.spec.ts -g "keyboard only"` (same needs)
 
 **C45** - The page passes an axe check in each state (empty, list, review, error) with no violations.
-Proof: `npx playwright test e2e/imports-review.spec.ts -g "axe"`
+Proof: `npx playwright test e2e/statements.spec.ts -g "passes axe"` (same needs)
 
 ### S11 - Contracts · 2 files · ~10k
 
