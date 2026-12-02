@@ -46,6 +46,7 @@ def _page(
     if first:
         words.append(_word("Your RBC personal banking", 286, 436, 54.8))
         words.append(_word("account statement", 440, 542, 54.8))
+        words.append(_word("00000-1234567", 536, 593, 148.4))
     if first and summary is not None:
         words.append(_word("From", 286, 300, 110))
         words.append(_word("October1,2026to", 300, 400, 110))
@@ -211,3 +212,8 @@ def test_totals_mismatch_refuses() -> None:
     pages[0] = [w for w in pages[0] if w.top != grocer_top]
     with pytest.raises(parser.ReconciliationError):
         parser.parse(pages)
+
+
+def test_account_mask_is_the_last_four_digits() -> None:
+    """The statement's account number is reduced to its last four digits."""
+    assert parser.parse(_statement(SAMPLE_ROWS, SAMPLE_OPENING)).account_mask == "4567"

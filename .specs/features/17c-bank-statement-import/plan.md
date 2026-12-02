@@ -34,7 +34,7 @@ Out: scanned PDFs (no OCR; rejected with a message), other banks, automatic stat
 | transfers | a chequing payment to a card is an internal transfer, not spending (decision 4). Card payments received are the matching credit |
 | forecasting | forecasting reads transactions through events only; a `statements.imported` handler (AD-055) feeds the existing transaction read path. No `bank_transactions` writes from `bank_import` |
 | storage | PDFs are not stored; the uploaded bytes live only in memory during parsing. Only parsed rows, masked account (last four), period and totals are stored |
-| API | 4 routes; `contracts/openapi.json` and `schema.d.ts` regenerated (AD-015, AD-016) |
+| API | 5 routes; `contracts/openapi.json` and `schema.d.ts` regenerated (AD-015, AD-016) |
 | dependencies | `pdfplumber` in `services/core`, added with `uv add pdfplumber` (decision 3) |
 | copy | new `Import.Statements` namespace in `messages/en.json` |
 | migrations | two new tables, `statement_imports` and `statement_transactions`, one migration chained from head `d9c9a5be98fb` |
@@ -55,6 +55,7 @@ Both tables are owned by `bank_import` and read by nothing else. Rows are never 
 | --- | --- | --- | --- |
 | `POST /v1/businesses/{business_id}/statement-imports` | path `business_id`; multipart `file` (PDF) | draft `id`, `statement_type`, `account_mask`, `period_start`, `period_end`, `totals`, `transactions[]` | `201`, `401`, `403`, `404`, `409`, `413`, `415`, `422` |
 | `GET /v1/businesses/{business_id}/statement-imports` | path `business_id` | `{"items": [...]}` newest first, no rows | `200`, `401`, `403`, `404` |
+| `GET /v1/businesses/{business_id}/statement-imports/{import_id}` | path ids | one import with its `transactions[]` (added so the review page can reload a draft) | `200`, `401`, `403`, `404` |
 | `POST /v1/businesses/{business_id}/statement-imports/{import_id}/confirm` | path ids | the saved import | `200`, `401`, `403`, `404`, `409` |
 | `DELETE /v1/businesses/{business_id}/statement-imports/{import_id}` | path ids | none | `204`, `401`, `403`, `404` |
 

@@ -60,6 +60,12 @@ SHARED = {
     ("GET", "/alerts"),
     ("GET", "/alerts/{alert_id}"),
     ("GET", "/dashboard"),
+    # Spec 17c: owners and bookkeepers both import statements.
+    ("POST", "/statement-imports"),
+    ("GET", "/statement-imports"),
+    ("GET", "/statement-imports/{import_id}"),
+    ("POST", "/statement-imports/{import_id}/confirm"),
+    ("DELETE", "/statement-imports/{import_id}"),
 }
 # Only a bookkeeper may call these; an owner gets 403.
 BOOKKEEPER_ONLY = {("PUT", "/me/alert-emails")}

@@ -42,6 +42,7 @@ class ParsedChequing:
     """A reconciled chequing statement."""
 
     statement_type: str
+    account_mask: str
     period_start: date
     period_end: date
     opening_cents: int
@@ -49,6 +50,11 @@ class ParsedChequing:
     deposits_cents: int
     withdrawals_cents: int
     transactions: list[ChequingTransaction] = field(default_factory=list)
+
+
+def _table_top(page: list[Word]) -> float:
+    tops = [w.top for w in page if w.text.startswith(("Withdrawals", "Deposits"))]
+    return min(tops) if tops else float("inf")
 
 
 def _squash(text: str) -> str:
@@ -107,6 +113,19 @@ def _summary(pages: list[list[Word]]) -> tuple[date, date, int, int, int, int]:
     withdrawals = abs(to_cents(column[2].text))
     closing = to_cents(column[3].text)
     return period_start, period_end, opening, closing, deposits, withdrawals
+
+
+ACCOUNT_NUMBER = re.compile(r"^\d{3,6}-(\d{4,10})$")
+
+
+def _account_mask(first: list[Word], table_top: float) -> str:
+    """Last four digits of the account number printed above the table. Never the full number."""
+    for word in sorted(first, key=lambda w: (w.top, w.x0)):
+        if word.top < table_top:
+            match = ACCOUNT_NUMBER.match(word.text)
+            if match is not None:
+                return match.group(1)[-4:]
+    raise StatementParseError("The account number could not be read.")
 
 
 def _header(page: list[Word]) -> tuple[dict[str, float], float] | None:
@@ -221,6 +240,7 @@ def parse(pages: list[list[Word]]) -> ParsedChequing:
     _reconcile(transactions, opening, closing, deposits, withdrawals)
     return ParsedChequing(
         statement_type=STATEMENT_TYPE,
+        account_mask=_account_mask(pages[0], _table_top(pages[0])),
         period_start=period_start,
         period_end=period_end,
         opening_cents=opening,
