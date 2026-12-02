@@ -272,3 +272,62 @@ def test_another_business_sees_none_of_it(
     save(owner, business_id)
     assert connections(other, other_business) == []
     assert all_rows(other_business) == []
+
+
+def test_a_statement_with_no_lines_still_becomes_an_account_with_its_balance(
+    parsed: dict[str, Any],  # noqa: F811
+    owner_a: tuple[Caller, str],  # noqa: F811
+) -> None:
+    """A quiet account (no lines in the period) still holds a balance that counts as cash."""
+    from app.modules.bank_import.parsers import chequing_rbc
+    from tests.test_statement_api import SAMPLE_OPENING, chequing_statement
+
+    owner, business_id = owner_a
+    parsed["value"] = chequing_rbc.parse(chequing_statement([], SAMPLE_OPENING))
+    draft = save(owner, business_id)
+    (connection,) = connections(owner, business_id)
+    (account,) = connection["accounts"]
+    assert account["balance_cents"] == SAMPLE_OPENING
+    assert account["included"] is True
+    assert all_rows(business_id) == []
+    client.delete(f"{base(business_id)}/{draft['id']}", headers=owner.headers)
+    assert connections(owner, business_id) == []
+
+
+def test_two_rebuilds_at_once_both_finish_and_leave_one_connection(
+    owner_a: tuple[Caller, str],  # noqa: F811
+) -> None:
+    """The first rebuild of a business has no connection row to lock; a per-business lock
+    makes the second wait instead of failing on the duplicate."""
+    import threading
+
+    from tests.test_statement_repository import _draft
+
+    owner, business_id = owner_a
+    biz = uuid.UUID(business_id)
+    for mask in ("1111", "2222"):
+        session, statement = _draft(biz, mask=mask, rows=1)
+        from app.modules.bank_import import repository as import_repository
+
+        import_repository.mark_saved(session, statement, now=datetime.now(UTC))
+        session.commit()
+    failures: list[BaseException] = []
+    barrier = threading.Barrier(2)
+
+    def rebuild() -> None:
+        with get_sessionmaker()() as session:
+            barrier.wait()
+            try:
+                service.refresh_from_statements(session, business_id=biz)
+            except BaseException as error:  # noqa: BLE001 - the test reports whatever happened
+                failures.append(error)
+
+    threads = [threading.Thread(target=rebuild) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert failures == []
+    (connection,) = connections(owner, business_id)
+    assert len(connection["accounts"]) == 2
+    assert len(all_rows(business_id)) == 2

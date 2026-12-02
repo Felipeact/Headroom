@@ -6,8 +6,12 @@ import pytest
 
 from app.modules.bank_import import intake
 from app.modules.bank_import.parsers import chequing_rbc, visa_rbc
-from app.modules.bank_import.parsers.words import MAX_PDF_BYTES, extract_pages
-from tests.pdf_support import make_pdf
+from app.modules.bank_import.parsers.words import (
+    MAX_PDF_BYTES,
+    MAX_PDF_PAGES,
+    extract_pages,
+)
+from tests.pdf_support import make_pdf, make_positioned_pdf
 from tests.test_parse_chequing import SAMPLE_OPENING
 from tests.test_parse_chequing import SAMPLE_ROWS as CHEQUING_ROWS
 from tests.test_parse_chequing import _statement as chequing_statement
@@ -109,3 +113,30 @@ def test_recognised_type_with_no_summary_is_a_parse_error_not_unknown() -> None:
     with pytest.raises(chequing_rbc.StatementParseError) as error:
         intake.read_statement(pdf)
     assert not isinstance(error.value, intake.UnknownStatement)
+
+
+def _pages(count: int) -> bytes:
+    return make_positioned_pdf(
+        [
+            [
+                (f"Invented line {i} with some filler words", 40, 100 + 14 * i)
+                for i in range(30)
+            ]
+        ]
+        * count
+    )
+
+
+def test_a_pdf_with_too_many_pages_is_refused_quickly() -> None:
+    """A statement is a few pages; thousands would tie up a worker for a minute and a half."""
+    assert MAX_PDF_PAGES == 40
+    with pytest.raises(
+        intake.UnknownStatement
+    ):  # at the limit it is read, and is not a statement
+        intake.read_statement(_pages(MAX_PDF_PAGES))
+    with pytest.raises(intake.TooManyPages) as error:
+        intake.read_statement(_pages(MAX_PDF_PAGES + 1))
+    assert error.value.status == 422
+    assert error.value.detail == (
+        "This PDF has too many pages for one statement. Upload a single statement."
+    )

@@ -270,18 +270,18 @@ def confirm(
         session.rollback()
         raise DuplicateStatementError from None
     detail = get_import(session, business_id=business_id, import_id=import_id)
-    if detail.statement.transaction_count > 0:
-        events.publish(
-            events.Event(
-                name=STATEMENTS_IMPORTED,
-                business_id=business_id,
-                payload={
-                    "import_id": str(import_id),
-                    "added": detail.statement.transaction_count,
-                    "removed": 0,
-                },
-            )
+    # Always announced, even with no lines: the statement's balance still counts as cash.
+    events.publish(
+        events.Event(
+            name=STATEMENTS_IMPORTED,
+            business_id=business_id,
+            payload={
+                "import_id": str(import_id),
+                "added": detail.statement.transaction_count,
+                "removed": 0,
+            },
         )
+    )
     return detail
 
 
@@ -315,7 +315,7 @@ def delete(
         },
     )
     session.commit()
-    if status_before == "saved" and removed > 0:
+    if status_before == "saved":
         events.publish(
             events.Event(
                 name=STATEMENTS_IMPORTED,

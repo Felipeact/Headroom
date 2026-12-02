@@ -10,6 +10,13 @@ import pdfplumber
 
 # Maximum bytes a statement may occupy (spec 17c, check C16).
 MAX_PDF_BYTES: Final[int] = 10 * 1024 * 1024
+# A monthly statement is a few pages (a business one with cheque images may run longer). Reading
+# costs about 30 ms a page, so a cap keeps one upload from tying up a worker.
+MAX_PDF_PAGES: Final[int] = 40
+
+
+class PageLimitExceeded(ValueError):
+    """The PDF has more pages than a statement can."""
 
 
 @dataclass(frozen=True)
@@ -26,6 +33,8 @@ def extract_pages(pdf_bytes: bytes) -> list[list[Word]]:
     """Return the words of every page, in reading order within each page."""
     pages: list[list[Word]] = []
     with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
+        if len(pdf.pages) > MAX_PDF_PAGES:
+            raise PageLimitExceeded
         for page in pdf.pages:
             pages.append(
                 [

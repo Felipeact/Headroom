@@ -16,6 +16,7 @@ from app.modules.bank_import.parsers.common import StatementParseError
 from app.modules.bank_import.parsers.visa_rbc import ParsedVisa
 from app.modules.bank_import.parsers.words import (
     MAX_PDF_BYTES,
+    PageLimitExceeded,
     Word,
     extract_pages,
     group_lines,
@@ -85,6 +86,17 @@ class UnknownStatement(StatementRefused):
         )
 
 
+class TooManyPages(StatementRefused):
+    """The PDF has more pages than any one statement."""
+
+    status = 422
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This PDF has too many pages for one statement. Upload a single statement."
+        )
+
+
 class UnreadablePdf(StatementRefused):
     """The file starts like a PDF but is damaged."""
 
@@ -125,6 +137,8 @@ def read_statement(pdf_bytes: bytes) -> ParsedStatement:
         raise NotAPdf
     try:
         pages = extract_pages(pdf_bytes)
+    except PageLimitExceeded:
+        raise TooManyPages from None
     except Exception as error:  # pdfplumber/pdfminer raise many types on damaged files
         raise UnreadablePdf from error
     if sum(len(page) for page in pages) < MIN_WORDS:

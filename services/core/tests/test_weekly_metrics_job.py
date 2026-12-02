@@ -128,6 +128,7 @@ def test_registered_in_jobs(fake: FakePostHogQuery, mail: Mail) -> None:
         "weekly_metrics",
         "weekly_digest",
         "email_retries",
+        "statement_accounts",
         "statement_drafts",
     ]
 

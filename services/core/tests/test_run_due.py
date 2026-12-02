@@ -364,6 +364,7 @@ def test_jobs_registered() -> None:
     """
     from app.jobs.email_retries import email_retries
     from app.jobs.forecast_accuracy import forecast_accuracy
+    from app.jobs.statement_accounts import statement_accounts
     from app.jobs.statement_drafts import statement_drafts
     from app.jobs.weekly_digest import weekly_digest
     from app.jobs.weekly_metrics import weekly_metrics
@@ -374,6 +375,7 @@ def test_jobs_registered() -> None:
         weekly_metrics,
         weekly_digest,
         email_retries,
+        statement_accounts,
         statement_drafts,
     )
 

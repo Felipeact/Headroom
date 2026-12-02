@@ -217,12 +217,13 @@ def test_deleting_a_draft_publishes_nothing(
     assert published == []
 
 
-def test_an_empty_statement_publishes_nothing(
+def test_an_empty_statement_is_still_announced(
     parsed: dict[str, Any],
     published: list[events.Event],
     owner_a: tuple[Caller, str],
 ) -> None:
-    """C28: a statement with no rows is saved, but no empty event goes out."""
+    """C28 (changed): a statement with no lines still carries a balance, so saving it and
+    deleting it are announced, with a count of 0."""
     parsed["value"] = chequing_rbc.parse(chequing_statement([], SAMPLE_OPENING))
     owner, business_id = owner_a
     draft = upload(owner, business_id).json()
@@ -233,7 +234,9 @@ def test_an_empty_statement_publishes_nothing(
         ).status_code
         == 200
     )
-    assert published == []
+    assert [e.payload["added"] for e in published] == [0]
+    client.delete(f"{base(business_id)}/{draft['id']}", headers=owner.headers)
+    assert [e.payload["removed"] for e in published] == [0, 0]
 
 
 def test_same_statement_twice_is_refused_once_saved(
