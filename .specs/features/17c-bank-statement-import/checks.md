@@ -102,7 +102,7 @@ Proof: `uv run pytest tests/test_statement_confirm.py -k "confirm_twice"`
 Proof: `uv run pytest tests/test_statement_confirm.py -k "delete_removes_rows"`
 
 **C27** - A draft older than 24 hours is deleted by the nightly job (AD-056 `jobs` entry), and running the job twice deletes nothing the second time.
-Proof: `uv run pytest tests/test_statement_expiry.py -k "expires_drafts"`
+Proof: `uv run pytest tests/test_statement_drafts_job.py`
 
 ### S7 - Events, cash and labels · 4 files · ~30k
 

@@ -519,6 +519,7 @@ def test_registered_in_jobs() -> None:
         "weekly_metrics",
         "weekly_digest",
         "email_retries",
+        "statement_drafts",
     ]
     assert "weekly_digest" in names
 

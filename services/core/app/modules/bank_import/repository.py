@@ -143,3 +143,18 @@ def delete_import(
     if result.rowcount == 0:  # type: ignore[attr-defined]
         return 0
     return removed
+
+
+def delete_drafts_created_before(session: Session, *, cutoff: datetime) -> int:
+    """Delete every draft import older than `cutoff`, across businesses. Returns how many went.
+
+    The one cross-business write in this module, for the hourly job (spec 17c). Only drafts:
+    a saved import is never touched. A draft's rows go with it (cascade).
+    """
+    result = session.execute(
+        delete(StatementImport).where(
+            StatementImport.status == "draft",
+            StatementImport.created_at < cutoff,
+        )
+    )
+    return int(result.rowcount)  # type: ignore[attr-defined]

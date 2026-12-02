@@ -8,7 +8,7 @@ business and filters on it. The PDF's bytes are read in memory and never stored.
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -22,6 +22,8 @@ from app.modules.bank_import.parsers.chequing_rbc import ParsedChequing
 
 # A statement line's description is kept to this many characters.
 DESCRIPTION_LIMIT = 500
+# A draft nobody saved is deleted after this long (spec 17c).
+DRAFT_LIFETIME = timedelta(hours=24)
 
 
 class ImportNotFoundError(Exception):
@@ -321,3 +323,16 @@ def delete(
                 payload={"import_id": str(import_id), "added": 0, "removed": removed},
             )
         )
+
+
+def delete_expired_drafts(session: Session, *, now: datetime) -> int:
+    """Delete drafts older than `DRAFT_LIFETIME`, in every business; returns how many.
+
+    Idempotent: a second run at the same time finds nothing. Drafts never counted toward the
+    forecast, so no event is published.
+    """
+    removed = repository.delete_drafts_created_before(
+        session, cutoff=now - DRAFT_LIFETIME
+    )
+    session.commit()
+    return removed

@@ -86,3 +86,24 @@ Both tables are owned by `bank_import` and read by nothing else. Rows are never 
 ## Checks plan (next step)
 
 Slices: S1 import one chequing statement from a synthetic PDF and reconcile it; S2 Visa; S3 refuse mismatched, scanned and foreign PDFs; S4 confirm, delete, dedupe and expiry; S5 the web page (loading, empty, error, 375 px, keyboard, axe). Every route gets a cross-business `404` test (AGENTS.md "Security"). Synthetic PDFs are generated in `services/core/tests/fixtures/statements/` from text templates; no real statement is committed.
+
+## Proposal: how saved statements reach the forecast (needs approval before any code)
+
+Status: proposed 2026-12-02. Everything above is built and tested; this is the one part that changes another module, so it waits for a decision (AGENTS.md, "Ask before you").
+
+**The problem.** Forecasting, alerts and the dashboard read accounts, balances and transactions only through `bank_sync` (`list_connections`, `all_transactions`). A saved statement import lives in `bank_import`'s own tables, so today it changes nothing in the forecast. Cash rules (only included checking and savings count) and transfer labelling (a chequing payment to a card is not spending) already live in `bank_sync`.
+
+**Option A (recommended): `bank_sync` materialises saved statements.** `bank_sync` subscribes to `statements.imported` and reads the import through `bank_import.service` (allowed: `service.py` and `events.py` only). For each statement account it keeps one connection with `source = 'statement'` and one account (checking or credit card, last four digits), whose balance is the newest saved statement's closing balance and whose transactions are the saved rows (IDs `statement-<import_id>-<position>`). Forecasting, alerts, the dashboard and the existing transfer and card-payment labelling (spec 16) then work unchanged.
+- Changes in `bank_sync`: a `source` column (migration, `plaid` default, check constraint); the nightly job, Plaid webhooks, repair and login-required handling skip `statement` connections; Settings > Banks lists them with "Delete statement" in place of "Disconnect".
+- Cost: touches Done specs 12-17 and the production Plaid paths, so it needs its own checks and a careful migration. The earlier Flinks and Yodlee work was removed for the same reason (a second source threaded through `bank_sync`), so this is the part to be sure about.
+
+**Option B: forecasting reads a second source through a port.** Cleaner boundaries, much larger change (every `bank_sync_service` call in forecasting, alerts and the dashboard).
+
+**Option C: stop at storage.** Imports are reviewed and saved but do not feed the forecast yet; useful as a ledger only.
+
+**A caveat that applies to every option.** A statement's closing balance is as of its end date, which can be weeks old. A 13-week forecast starting from it would be anchored in the past. Choices: show an "as of" date and a warning beside the forecast when the newest statement is more than N days old; or ask for today's balance at the end of the review step. Needs a decision.
+
+**Questions**
+1. Option A, B or C?
+2. For the stale-balance caveat: warn when the newest statement is more than 14 days old, or ask for today's balance?
+3. Should a statement account that comes from a Visa count as a card (liability, never cash), matching the rule in AGENTS.md? (Assumed yes.)
