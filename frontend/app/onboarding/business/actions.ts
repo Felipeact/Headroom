@@ -9,11 +9,12 @@ import type {
   BusinessErrorKey,
   BusinessField,
   BusinessFieldErrors,
+  Kind,
   Province,
   TimeZone,
 } from "@/lib/business"
 
-export type CreateBusinessInput = { name: string; province: Province; time_zone: TimeZone }
+export type CreateBusinessInput = { name: string; province: Province; time_zone: TimeZone; kind?: Kind }
 export type CreateBusinessResult = { fieldErrors: BusinessFieldErrors } | { formError: true }
 
 const FIELD_ERRORS: Record<BusinessField, (type: string) => BusinessErrorKey> = {
@@ -42,7 +43,7 @@ export async function createBusiness(input: CreateBusinessInput): Promise<Create
   let errors: FieldError[] = []
   try {
     const { data, error, response } = await api.POST("/v1/businesses", {
-      body: { name: input.name, province: input.province, time_zone: input.time_zone },
+      body: { name: input.name, province: input.province, time_zone: input.time_zone, kind: input.kind ?? "business" },
       headers: await authHeaders(),
     })
     status = response.status

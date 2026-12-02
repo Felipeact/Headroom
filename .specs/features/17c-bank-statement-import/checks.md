@@ -84,8 +84,8 @@ Proof: `uv run pytest tests/test_statement_api.py -k "tenancy_read"`
 **C21** - Uploading the same statement type, masked account and period a second time while the first is `saved` returns `409` with detail `"This statement overlaps one you already imported. Delete the earlier import to replace it."`.
 Proof: `uv run pytest tests/test_statement_api.py -k "duplicate_saved"`
 
-**C22** - A registration question (spec 10/11 change): `POST /v1/businesses` accepts `kind` `personal` or `business`, defaults to rejecting a missing value with `422`, and stores it; `GET /v1/businesses` returns `kind` on each item (AD-032 gains the field).
-Proof: `uv run pytest tests/test_accounts.py -k "business_kind"`
+**C22** - A registration question (spec 10/11 change): `POST /v1/businesses` accepts `kind` `personal` or `business` (an omitted value means `business`, so existing clients keep working; any other value is `422`), stores it, and never changes it; every business JSON returns `kind` (AD-032 gains the field), and onboarding step 2 asks it as a two-choice radio group.
+Proof: `uv run pytest tests/test_businesses.py -k "personal or kind"` and `npx vitest run tests/business-form.test.tsx -t "kind|personal"`
 
 ### S6 - Draft, confirm, delete, expiry · 5 files · ~35k
 
@@ -229,4 +229,4 @@ Proof: `uv run pytest tests/test_statement_accounts.py -k "not_cash_when_a_plaid
 ## Open at close
 
 - C37 and C38 wait on the Mastercard sample; they are marked open, not passing.
-- The registration `kind` field (C22) changes spec 10/11 and needs its own migration and Railway check before merge.
+- The registration `kind` field (C22) is built (migration `d14b3d80489e`); it still needs the Railway staging deploy to run that migration, and the Playwright onboarding spec to be run with real Clerk keys.

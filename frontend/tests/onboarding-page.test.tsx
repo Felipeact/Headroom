@@ -48,6 +48,12 @@ const formHeading = () =>
   screen.queryByRole('heading', { name: messages.Onboarding.Business.title })
 
 beforeEach(() => {
+  // The business form's radio group measures its items; jsdom has no ResizeObserver.
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
   vi.mocked(api.GET).mockReset()
   redirect.mockClear()
 })

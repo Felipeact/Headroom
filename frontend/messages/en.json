@@ -33,7 +33,13 @@
     "Business": {
       "title": "Tell us about your business",
       "intro": "Your time zone decides when alerts and your weekly email arrive.",
+      "kindLabel": "What is this for?",
+      "kind": {
+        "business": "A business",
+        "personal": "My own money"
+      },
       "nameLabel": "Business name",
+      "nameLabelPersonal": "Name for this account",
       "provinceLabel": "Province or territory",
       "provincePlaceholder": "Choose a province or territory",
       "quebecHint": "Headroom isn't available in Quebec yet.",

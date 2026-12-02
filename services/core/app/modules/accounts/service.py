@@ -73,6 +73,8 @@ class MemberBusiness:
     currency: str
     role: str
     created_at: datetime
+    # "business" or "personal", chosen when the account was registered (spec 17c).
+    kind: str = "business"
 
 
 def _view(business: Business, role: str) -> MemberBusiness:
@@ -85,6 +87,7 @@ def _view(business: Business, role: str) -> MemberBusiness:
         currency=business.currency,
         role=role,
         created_at=business.created_at,
+        kind=business.kind,
     )
 
 
@@ -135,8 +138,10 @@ def create_business(
     name: str,
     province: str,
     time_zone: str,
+    kind: str = "business",
 ) -> MemberBusiness:
-    """Create a business with `user_id` as its owner, in one transaction.
+    """Create a business (or a personal account, `kind="personal"`) with `user_id` as owner,
+    in one transaction.
 
     Raises `AlreadyOwnsBusinessError` when the user owns one already, including when two
     creates race: `uq_memberships_owner_user_id` decides, and the loser's business row is
@@ -147,7 +152,7 @@ def create_business(
         raise AlreadyOwnsBusinessError
     try:
         business = repository.insert_business(
-            session, name=name, province=province, time_zone=time_zone
+            session, name=name, province=province, time_zone=time_zone, kind=kind
         )
         repository.insert_membership(
             session, business_id=business.id, user_id=user_id, role=Role.OWNER

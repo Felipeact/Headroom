@@ -45,6 +45,7 @@ BUSINESS_KEYS = {
     "currency",
     "role",
     "created_at",
+    "kind",
 }
 PROVINCES = ["AB", "BC", "MB", "NB", "NL", "NS", "NT", "NU", "ON", "PE", "SK", "YT"]
 TIME_ZONES = [
@@ -157,6 +158,7 @@ def test_create_returns_business(caller: Caller) -> None:
     assert body["country"] == "CA"
     assert body["currency"] == "CAD"
     assert body["role"] == "owner"
+    assert body["kind"] == "business"  # asked for nothing: a business
     uuid.UUID(body["id"])
 
 
@@ -636,3 +638,46 @@ def test_no_foreign_fields(
         assert "clerk_user_id" not in set(_keys(response.json()))
     for response in responses[:3]:
         assert business_b not in response.text
+
+
+# Spec 17c: personal or business, chosen at registration.
+
+
+def test_a_personal_account_can_be_registered(caller: Caller) -> None:
+    response = caller.post({**HARBOR, "name": "Pat's money", "kind": "personal"})
+
+    assert response.status_code == 201
+    assert response.json()["kind"] == "personal"
+    (listed,) = caller.get("/v1/businesses").json()["items"]
+    assert listed["kind"] == "personal"
+    assert caller.get(f"/v1/businesses/{listed['id']}").json()["kind"] == "personal"
+
+
+def test_kind_is_a_business_when_not_given(caller: Caller) -> None:
+    """Existing clients send no kind, and they mean a business."""
+    response = caller.post(HARBOR)
+
+    assert response.status_code == 201
+    assert response.json()["kind"] == "business"
+
+
+@pytest.mark.parametrize("bad", ["company", "", None, 1])
+def test_an_unknown_kind_is_refused(caller: Caller, bad: object) -> None:
+    response = caller.post({**HARBOR, "kind": bad})
+
+    assert response.status_code == 422
+    assert error_for(response, "kind")
+    assert counts(caller.id) == (0, 0)
+
+
+def test_kind_cannot_be_changed_afterwards(owner_a: tuple[Caller, str]) -> None:
+    """Switching between personal and business is not offered: the update body has no kind."""
+    owner, business_id = owner_a
+    response = client.patch(
+        f"/v1/businesses/{business_id}",
+        json={"kind": "personal"},
+        headers=owner.headers,
+    )
+
+    assert response.status_code == 422
+    assert owner.get(f"/v1/businesses/{business_id}").json()["kind"] == "business"

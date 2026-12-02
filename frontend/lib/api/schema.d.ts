@@ -753,6 +753,11 @@ export interface components {
             /** Name */
             name: string;
             /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "business" | "personal";
+            /**
              * Province
              * @enum {string}
              */
@@ -787,6 +792,12 @@ export interface components {
              * @enum {string}
              */
             time_zone: "America/St_Johns" | "America/Halifax" | "America/Toronto" | "America/Winnipeg" | "America/Regina" | "America/Edmonton" | "America/Vancouver" | "America/Whitehorse";
+            /**
+             * Kind
+             * @default business
+             * @enum {string}
+             */
+            kind: "business" | "personal";
         };
         /** BusinessList */
         BusinessList: {

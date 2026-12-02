@@ -20,6 +20,7 @@ from app.modules.accounts import service
 from app.modules.accounts.models import (
     NAME_MAX_LENGTH,
     UNAVAILABLE_PROVINCES,
+    Kind,
     Province,
     TimeZone,
 )
@@ -64,6 +65,8 @@ class BusinessCreate(BaseModel):
     name: Name
     province: AvailableProvince
     time_zone: TimeZone
+    # Asked at registration. Optional so existing clients keep working: they mean a business.
+    kind: Kind = "business"
 
 
 class BusinessUpdate(BaseModel):
@@ -85,6 +88,7 @@ class BusinessUpdate(BaseModel):
 class Business(BaseModel):
     id: uuid.UUID
     name: str
+    kind: Kind
     province: Province
     time_zone: TimeZone
     country: str
@@ -120,6 +124,7 @@ def create_business(
             name=body.name,
             province=body.province,
             time_zone=body.time_zone,
+            kind=body.kind,
         )
     except service.AlreadyOwnsBusinessError:
         raise HTTPException(

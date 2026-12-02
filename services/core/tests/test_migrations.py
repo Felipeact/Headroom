@@ -197,6 +197,7 @@ def test_businesses_and_memberships_upgrade_downgrade_and_check(
         ("businesses", "time_zone", "text", "NO"),
         ("businesses", "country", "text", "NO"),
         ("businesses", "currency", "text", "NO"),
+        ("businesses", "kind", "text", "NO"),  # spec 17c
         ("businesses", "created_at", "timestamp with time zone", "NO"),
         ("businesses", "updated_at", "timestamp with time zone", "NO"),
         ("memberships", "business_id", "uuid", "NO"),

@@ -3843,6 +3843,14 @@
             "type": "string",
             "title": "Name"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "business",
+              "personal"
+            ],
+            "title": "Kind"
+          },
           "province": {
             "type": "string",
             "enum": [
@@ -3897,6 +3905,7 @@
         "required": [
           "id",
           "name",
+          "kind",
           "province",
           "time_zone",
           "country",
@@ -3946,6 +3955,15 @@
               "America/Whitehorse"
             ],
             "title": "Time Zone"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "business",
+              "personal"
+            ],
+            "title": "Kind",
+            "default": "business"
           }
         },
         "additionalProperties": false,
