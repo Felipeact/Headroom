@@ -840,6 +840,11 @@ export interface components {
             status: "syncing" | "synced" | "login_required" | "sync_failing";
             /** Last Synced At */
             last_synced_at: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "plaid" | "statement";
         };
         /** ConnectionCreate */
         ConnectionCreate: {

@@ -31,7 +31,7 @@ class ImportNotFoundError(Exception):
 
 
 class DuplicateStatementError(Exception):
-    """A saved import of the same account and period already exists."""
+    """A saved import of the same account already covers some of this period."""
 
 
 @dataclass(frozen=True)
@@ -165,7 +165,7 @@ def upload(
     """
     parsed = read_statement(pdf_bytes)
     if (
-        repository.find_saved_duplicate(
+        repository.find_saved_overlap(
             session,
             business_id=business_id,
             statement_type=parsed.statement_type,
@@ -243,7 +243,7 @@ def confirm(
         raise ImportNotFoundError
     if statement.status == "saved":
         return get_import(session, business_id=business_id, import_id=import_id)
-    duplicate = repository.find_saved_duplicate(
+    duplicate = repository.find_saved_overlap(
         session,
         business_id=business_id,
         statement_type=statement.statement_type,
@@ -336,3 +336,45 @@ def delete_expired_drafts(session: Session, *, now: datetime) -> int:
     )
     session.commit()
     return removed
+
+
+@dataclass(frozen=True)
+class SavedStatement:
+    """A saved import with its rows, for the module that turns statements into accounts."""
+
+    import_id: uuid.UUID
+    statement_type: str
+    account_mask: str
+    period_start: date
+    period_end: date
+    confirmed_at: datetime
+    totals: dict[str, int]
+    transactions: list[TransactionView]
+
+
+def saved_statements(
+    session: Session, *, business_id: uuid.UUID
+) -> list[SavedStatement]:
+    """Every saved import of the business with its rows, oldest period first.
+
+    The one read other modules use (`bank_sync` builds statement accounts from it); drafts
+    are never included, so nothing unconfirmed can reach the forecast.
+    """
+    result: list[SavedStatement] = []
+    for statement in repository.saved_imports(session, business_id=business_id):
+        rows = repository.list_transactions(
+            session, business_id=business_id, import_id=statement.id
+        )
+        result.append(
+            SavedStatement(
+                import_id=statement.id,
+                statement_type=statement.statement_type,
+                account_mask=statement.account_mask,
+                period_start=statement.period_start,
+                period_end=statement.period_end,
+                confirmed_at=statement.confirmed_at or statement.created_at,
+                totals=dict(statement.totals),
+                transactions=[_row_view(r) for r in rows],
+            )
+        )
+    return result

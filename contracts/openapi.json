@@ -4131,6 +4131,14 @@
               }
             ],
             "title": "Last Synced At"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "plaid",
+              "statement"
+            ],
+            "title": "Source"
           }
         },
         "type": "object",
@@ -4140,7 +4148,8 @@
           "created_at",
           "accounts",
           "status",
-          "last_synced_at"
+          "last_synced_at",
+          "source"
         ],
         "title": "Connection"
       },

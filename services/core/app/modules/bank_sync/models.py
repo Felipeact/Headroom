@@ -28,6 +28,9 @@ ACCOUNT_TYPES: tuple[str, ...] = get_args(AccountType)
 CASH_TYPES = ("checking", "savings")
 CASH_CURRENCY = "CAD"
 
+ConnectionSource = Literal["plaid", "statement"]
+CONNECTION_SOURCES: tuple[str, ...] = get_args(ConnectionSource)
+
 TransactionLabel = Literal[
     "internal_transfer",
     "in_transit",
@@ -51,6 +54,10 @@ class BankConnection(Base):
     __tablename__ = "bank_connections"
     __table_args__ = (
         CheckConstraint("failed_nights >= 0", name="failed_nights"),
+        CheckConstraint(
+            f"source IN ({', '.join(repr(t) for t in CONNECTION_SOURCES)})",
+            name="source",
+        ),
         UniqueConstraint(
             "business_id",
             "plaid_institution_id",
@@ -60,6 +67,11 @@ class BankConnection(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
     business_id: Mapped[uuid.UUID] = mapped_column(Uuid)
+    # Where its accounts come from: a Plaid item, or the owner's saved statements (spec 17c),
+    # which hold no token and are never synced, repaired or disconnected through Plaid.
+    source: Mapped[str] = mapped_column(
+        Text, default="plaid", server_default=text("'plaid'")
+    )
     plaid_item_id: Mapped[str] = mapped_column(Text, unique=True)
     plaid_institution_id: Mapped[str] = mapped_column(Text)
     institution_name: Mapped[str] = mapped_column(Text)

@@ -17,9 +17,7 @@ from app.modules.bank_import.parsers.words import MAX_PDF_BYTES
 from app.problems import ProblemDetails, ValidationProblemDetails
 
 IMPORT_NOT_FOUND = "Statement import not found."
-ALREADY_IMPORTED = (
-    "This statement is already imported. Delete the earlier import to replace it."
-)
+ALREADY_IMPORTED = "This statement overlaps one you already imported. Delete the earlier import to replace it."
 
 router = APIRouter(tags=["bank_import"])
 

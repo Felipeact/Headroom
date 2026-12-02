@@ -247,7 +247,7 @@ def test_same_statement_twice_is_refused_once_saved(
     again = upload(owner, business_id)
     assert again.status_code == 409
     assert again.json()["detail"] == (
-        "This statement is already imported. Delete the earlier import to replace it."
+        "This statement overlaps one you already imported. Delete the earlier import to replace it."
     )
     blocked = client.post(
         f"{base(business_id)}/{second_draft['id']}/confirm", headers=owner.headers
@@ -441,3 +441,53 @@ def test_real_pdfs_upload_review_and_save_end_to_end(
     ]
     again = upload(owner, business_id, build.chequing_pdf())
     assert again.status_code == 409
+
+
+def test_an_overlapping_period_is_refused_but_the_next_one_is_not(
+    parsed: dict[str, Any], owner_a: tuple[Caller, str]
+) -> None:
+    """A statement sharing any day with a saved one of the same account would count it twice."""
+    from dataclasses import replace
+    from datetime import timedelta
+
+    owner, business_id = owner_a
+    first = upload(owner, business_id).json()
+    client.post(f"{base(business_id)}/{first['id']}/confirm", headers=owner.headers)
+    end = CHEQUING.period_end
+    parsed["value"] = replace(
+        CHEQUING,
+        period_start=end - timedelta(days=3),
+        period_end=end + timedelta(days=28),
+    )
+    overlapping = upload(owner, business_id)
+    assert overlapping.status_code == 409
+    assert "overlaps" in overlapping.json()["detail"]
+    parsed["value"] = replace(
+        CHEQUING,
+        period_start=end + timedelta(days=1),
+        period_end=end + timedelta(days=32),
+    )
+    assert upload(owner, business_id).status_code == 201
+
+
+def test_other_modules_see_only_saved_statements(
+    parsed: dict[str, Any], owner_a: tuple[Caller, str]
+) -> None:
+    """`saved_statements` hides drafts and other businesses' imports."""
+    owner, business_id = owner_a
+    draft = upload(owner, business_id).json()
+    with get_sessionmaker()() as session:
+        assert (
+            service.saved_statements(session, business_id=uuid.UUID(business_id)) == []
+        )
+    client.post(f"{base(business_id)}/{draft['id']}/confirm", headers=owner.headers)
+    other, other_business = _owner(BAYVIEW)
+    upload(other, other_business)
+    with get_sessionmaker()() as session:
+        saved = service.saved_statements(session, business_id=uuid.UUID(business_id))
+        others = service.saved_statements(
+            session, business_id=uuid.UUID(other_business)
+        )
+    assert [s.import_id for s in saved] == [uuid.UUID(draft["id"])]
+    assert len(saved[0].transactions) == len(CHEQUING.transactions)
+    assert others == []

@@ -102,6 +102,47 @@ def find_saved_duplicate(
     )
 
 
+def find_saved_overlap(
+    session: Session,
+    *,
+    business_id: uuid.UUID,
+    statement_type: str,
+    account_mask: str,
+    period_start: date,
+    period_end: date,
+) -> StatementImport | None:
+    """A saved import of the same account whose period overlaps this one, if any.
+
+    Two statements of one account that share a day would count that day's transactions twice.
+    """
+    return session.scalar(
+        select(StatementImport)
+        .where(
+            StatementImport.business_id == business_id,
+            StatementImport.statement_type == statement_type,
+            StatementImport.account_mask == account_mask,
+            StatementImport.status == "saved",
+            StatementImport.period_start <= period_end,
+            StatementImport.period_end >= period_start,
+        )
+        .limit(1)
+    )
+
+
+def saved_imports(
+    session: Session, *, business_id: uuid.UUID
+) -> Sequence[StatementImport]:
+    """The business's saved imports, oldest period first."""
+    return session.scalars(
+        select(StatementImport)
+        .where(
+            StatementImport.business_id == business_id,
+            StatementImport.status == "saved",
+        )
+        .order_by(StatementImport.period_end, StatementImport.id)
+    ).all()
+
+
 def mark_saved(
     session: Session, statement: StatementImport, *, now: datetime
 ) -> StatementImport:

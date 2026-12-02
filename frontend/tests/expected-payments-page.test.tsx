@@ -65,6 +65,7 @@ const CONNECTIONS: Connection[] = [
     created_at: '2026-09-01T10:00:00Z',
     status: 'synced',
     last_synced_at: '2026-10-06T10:02:00Z',
+    source: 'plaid',
     accounts: [
       {
         id: OPERATING,

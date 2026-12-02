@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { useId } from "react"
 import { CircleCheck, Landmark } from "lucide-react"
 import { useTranslations } from "next-intl"
@@ -8,7 +9,7 @@ import { AccountRow } from "@/components/settings/account-row"
 import { DisconnectDialog } from "@/components/settings/disconnect-dialog"
 import { ReconnectBanner } from "@/components/settings/reconnect-banner"
 import { Badge } from "@/components/ui/badge"
-import { formatSyncedAt } from "@/lib/format"
+import { formatDate, formatSyncedAt } from "@/lib/format"
 import type { components } from "@/lib/api/schema"
 
 type Connection = components["schemas"]["Connection"]
@@ -37,7 +38,11 @@ export function BankCard({
   const t = useTranslations("Settings.Banks")
   const headingId = useId()
   const bank = connection.institution_name
-  const attention = connection.status === "login_required" || connection.status === "sync_failing"
+  // Accounts built from saved statements (spec 17c) have no bank login to repair and nothing to
+  // disconnect: the statements page is where they are replaced or removed.
+  const fromStatements = connection.source === "statement"
+  const attention =
+    !fromStatements && (connection.status === "login_required" || connection.status === "sync_failing")
 
   return (
     <section
@@ -55,6 +60,10 @@ export function BankCard({
             </h3>
             {attention ? (
               <Badge variant="warning">{t("needsAttention")}</Badge>
+            ) : fromStatements && connection.last_synced_at ? (
+              <p className="text-[13px] text-ink-2">
+                {t("statementAsOf", { date: formatDate(connection.last_synced_at.slice(0, 10)) })}
+              </p>
             ) : connection.status === "synced" && connection.last_synced_at ? (
               <p data-user-content className="flex items-center gap-1.5 text-[13px] text-positive">
                 <CircleCheck aria-hidden="true" className="size-3.5" strokeWidth={2.2} />
@@ -65,7 +74,16 @@ export function BankCard({
             )}
           </div>
         </div>
-        <DisconnectDialog businessId={businessId} connectionId={connection.id} bank={bank} />
+        {fromStatements ? (
+          <Link
+            href="/statements"
+            className="inline-flex min-h-11 items-center text-[15px] font-medium underline-offset-4 hover:underline"
+          >
+            {t("manageStatements")}
+          </Link>
+        ) : (
+          <DisconnectDialog businessId={businessId} connectionId={connection.id} bank={bank} />
+        )}
       </div>
 
       {attention && (

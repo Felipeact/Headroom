@@ -30,8 +30,10 @@ def insert_connection(
     plaid_institution_id: str,
     institution_name: str,
     access_token_ciphertext: str,
+    source: str = "plaid",
 ) -> BankConnection:
     connection = BankConnection(
+        source=source,
         business_id=business_id,
         plaid_item_id=plaid_item_id,
         plaid_institution_id=plaid_institution_id,
@@ -105,7 +107,10 @@ def connection_for_item(
     after it is scoped to the business this returns.
     """
     return session.scalar(
-        select(BankConnection).where(BankConnection.plaid_item_id == plaid_item_id)
+        select(BankConnection).where(
+            BankConnection.plaid_item_id == plaid_item_id,
+            BankConnection.source == "plaid",
+        )
     )
 
 
@@ -118,6 +123,7 @@ def lock_connection(
         .where(
             BankConnection.business_id == business_id,
             BankConnection.id == connection_id,
+            BankConnection.source == "plaid",
         )
         .with_for_update()
     )
@@ -249,9 +255,9 @@ def nightly_candidates(session: Session) -> list[BankConnection]:
     """
     return list(
         session.scalars(
-            select(BankConnection).order_by(
-                BankConnection.created_at, BankConnection.id
-            )
+            select(BankConnection)
+            .where(BankConnection.source == "plaid")
+            .order_by(BankConnection.created_at, BankConnection.id)
         )
     )
 
@@ -280,8 +286,38 @@ def get_connection(
         select(BankConnection).where(
             BankConnection.business_id == business_id,
             BankConnection.id == connection_id,
+            BankConnection.source == "plaid",
         )
     )
+
+
+def statement_connection(
+    session: Session, *, business_id: uuid.UUID, lock: bool = False
+) -> BankConnection | None:
+    """The business's one connection that holds accounts built from saved statements."""
+    query = select(BankConnection).where(
+        BankConnection.business_id == business_id,
+        BankConnection.source == "statement",
+    )
+    return session.scalar(query.with_for_update() if lock else query)
+
+
+def delete_account(
+    session: Session, *, business_id: uuid.UUID, account_id: uuid.UUID
+) -> int:
+    """Delete one account and its transactions; returns how many transactions went."""
+    result = session.execute(
+        delete(BankTransaction).where(
+            BankTransaction.business_id == business_id,
+            BankTransaction.account_id == account_id,
+        )
+    )
+    session.execute(
+        delete(BankAccount).where(
+            BankAccount.business_id == business_id, BankAccount.id == account_id
+        )
+    )
+    return int(result.rowcount)  # type: ignore[attr-defined]
 
 
 def first_connection_at(session: Session, *, business_id: uuid.UUID) -> datetime | None:

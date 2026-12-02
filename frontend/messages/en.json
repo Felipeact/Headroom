@@ -220,7 +220,9 @@
         "disconnectFailed": "We couldn't disconnect {bank}. Try again.",
         "alreadyConnected": "This bank is already connected.",
         "connectFailed": "We couldn't connect your bank. Try again."
-      }
+      },
+      "statementAsOf": "From your saved statements, as of {date}",
+      "manageStatements": "Manage statements"
     },
     "Email": {
       "title": "Email preferences",
@@ -582,7 +584,7 @@
       "save": "Save statement",
       "saving": "Saving…",
       "saveFailed": "We couldn't save this statement. Try again.",
-      "duplicate": "This statement is already saved. Delete the earlier one to replace it.",
+      "duplicate": "This statement overlaps one that is already saved. Delete the earlier one to replace it.",
       "saved": "Statement saved",
       "delete": "Delete statement",
       "noTransactions": "This statement has no transactions."

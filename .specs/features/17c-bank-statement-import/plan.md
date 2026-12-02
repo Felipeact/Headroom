@@ -89,7 +89,7 @@ Slices: S1 import one chequing statement from a synthetic PDF and reconcile it; 
 
 ## Proposal: how saved statements reach the forecast (needs approval before any code)
 
-Status: proposed 2026-12-02. Everything above is built and tested; this is the one part that changes another module, so it waits for a decision (AGENTS.md, "Ask before you").
+Status: **Option A approved 2026-12-02 and built.** The stale-balance question was not answered, so the default was used: the connection counts as synced as of the newest statement's last day, and the existing 48-hour staleness rule marks the forecast incomplete once that is old. Changing it to ask for today's balance is a later change. A statement that overlaps a saved one of the same account is refused (409), so no day is counted twice.
 
 **The problem.** Forecasting, alerts and the dashboard read accounts, balances and transactions only through `bank_sync` (`list_connections`, `all_transactions`). A saved statement import lives in `bank_import`'s own tables, so today it changes nothing in the forecast. Cash rules (only included checking and savings count) and transfer labelling (a chequing payment to a card is not spending) already live in `bank_sync`.
 

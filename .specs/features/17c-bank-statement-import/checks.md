@@ -3,7 +3,7 @@
 Profile: standard
 Plan: `.specs/features/17c-bank-statement-import/plan.md`
 
-11 slices · 46 checks · 7 one-way doors (plan, Landing) · 0 open questions (decisions closed 2026-12-01; Mastercard checks in S9 wait for a sample)
+12 slices · 54 checks · 7 one-way doors (plan, Landing) · 0 open questions (decisions closed 2026-12-01; Mastercard checks in S9 wait for a sample)
 
 Fixtures: every PDF used by a check is generated from text templates in `services/core/tests/fixtures/statements/` with invented names, invented account numbers (`XXXX` masks only) and invented amounts that reproduce the same identities as the real layouts. No real statement is committed, read in a test, or printed in a log. Commands run from `services/core/` (`uv run pytest ...`) or `frontend/` (`npx vitest run ...`, `npx playwright test ...`).
 
@@ -81,7 +81,7 @@ Proof: `uv run pytest tests/test_statement_api.py -k "tenancy_upload"`
 **C20** - A GET of another business's import by id returns `404`; the list endpoint returns only the caller's business rows (seeded from two businesses, the assertion is on exact ids).
 Proof: `uv run pytest tests/test_statement_api.py -k "tenancy_read"`
 
-**C21** - Uploading the same statement type, masked account and period a second time while the first is `saved` returns `409` with detail `"This statement is already imported. Delete the earlier import to replace it."`.
+**C21** - Uploading the same statement type, masked account and period a second time while the first is `saved` returns `409` with detail `"This statement overlaps one you already imported. Delete the earlier import to replace it."`.
 Proof: `uv run pytest tests/test_statement_api.py -k "duplicate_saved"`
 
 **C22** - A registration question (spec 10/11 change): `POST /v1/businesses` accepts `kind` `personal` or `business`, defaults to rejecting a missing value with `422`, and stores it; `GET /v1/businesses` returns `kind` on each item (AD-032 gains the field).
@@ -170,6 +170,32 @@ Proof: `npx playwright test e2e/statements.spec.ts -g "passes axe"` (same needs)
 
 **C46** - `contracts/openapi.json` and `frontend/lib/api/schema.d.ts` are regenerated and match the export (`uv run python -m app.export_openapi` then `npm run api:types`, with `git diff --exit-code` clean) (AD-015, AD-016, AD-018).
 Proof: `uv run python -m app.export_openapi && git diff --exit-code -- ../../contracts/openapi.json`
+
+### S12 - Saved statements reach the forecast (option A) · tests in `test_statement_accounts.py`, `test_statement_forecast.py`
+
+**C47** - Saving a chequing statement creates one `statement` connection with an included checking account holding the closing balance, the statement's lines as transactions (our sign, statement dates), `last_synced_at` at the end of the period, and publishes `transactions.synced` once.
+Proof: `uv run pytest tests/test_statement_accounts.py -k "creates_an_included_cash_account"`
+
+**C48** - A saved Visa statement becomes a credit card account that is never included in cash.
+Proof: `uv run pytest tests/test_statement_accounts.py -k "card_statement_is_a_card"`
+
+**C49** - A chequing payment to the card and the card's matching payment are both labelled `card_payment` and linked; card purchases are `card_purchase`.
+Proof: `uv run pytest tests/test_statement_accounts.py -k "payment_to_the_card"`
+
+**C50** - Rebuilding twice changes nothing and publishes nothing; deleting statements removes their accounts, lines and, when none remain, the connection.
+Proof: `uv run pytest tests/test_statement_accounts.py -k "saving_again or deleting"`
+
+**C51** - A statement connection cannot be repaired, disconnected or given a link token (404), and the nightly job never picks it up.
+Proof: `uv run pytest tests/test_statement_accounts.py -k "cannot_be_repaired or never_picks_up"`
+
+**C52** - A business with only saved statements gets a 13-week forecast whose opening balance is the closing balance; the dashboard's cash on hand excludes the card.
+Proof: `uv run pytest tests/test_statement_forecast.py`
+
+**C53** - A statement overlapping a saved one of the same account is refused with 409; the next period is accepted.
+Proof: `uv run pytest tests/test_statement_api.py -k "overlapping_period"`
+
+**C54** - Settings > Bank connections shows a statement account's as-of date and a "Manage statements" link, with no Disconnect or Reconnect.
+Proof: `npx vitest run tests/bank-settings-page.test.tsx -t "statement accounts"`
 
 ## Doors touched
 

@@ -52,6 +52,7 @@ CONNECTION_KEYS = {
     "accounts",
     "status",
     "last_synced_at",
+    "source",
 }
 SYNCED_AT = datetime(2026, 10, 6, 6, 4, tzinfo=UTC)
 ROUTES = [("POST", "/link-token"), ("POST", "/repair"), ("DELETE", "")]

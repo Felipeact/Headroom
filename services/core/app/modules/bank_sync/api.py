@@ -32,7 +32,11 @@ from app.auth import Member, require_member
 from app.db import get_session
 from app.modules.accounts.service import Role
 from app.modules.bank_sync import service, webhooks
-from app.modules.bank_sync.models import AccountType, TransactionLabel
+from app.modules.bank_sync.models import (
+    AccountType,
+    ConnectionSource,
+    TransactionLabel,
+)
 from app.modules.bank_sync.plaid import PlaidClient, PlaidError, get_plaid_client
 from app.problems import ProblemDetails, ValidationProblemDetails
 
@@ -101,6 +105,8 @@ class Connection(BaseModel):
     accounts: list[Account]
     status: service.ConnectionStatus
     last_synced_at: datetime | None
+    # "statement" for accounts built from saved statements: no reconnect, no disconnect.
+    source: ConnectionSource
 
 
 class ConnectionList(BaseModel):
